@@ -18,8 +18,11 @@ Lance Chrome avec : chrome.exe --remote-debugging-port=9222 --user-data-dir="%US
 
 /** Cookie admin ddm.sn lu dans le même Chrome — aucun secret à gérer. */
 async function adminCookie(context, baseUrl) {
-  const cookies = await context.cookies([baseUrl]);
-  const hit = cookies.find(c => c.name === 'auth-token') || cookies.find(c => c.name === 'admin-auth-token');
+  // ddm.sn et itvisionplus.sn sont la même app : le JWT de l'un authentifie l'autre.
+  const cookies = await context.cookies();
+  const hit = cookies.find(c => c.name === 'auth-token' && /ddm.sn|itvisionplus.sn/.test(c.domain))
+    || cookies.find(c => c.name === 'auth-token')
+    || cookies.find(c => c.name === 'admin-auth-token');
   return hit ? `${hit.name}=${hit.value}` : null;
 }
 
