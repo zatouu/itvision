@@ -26,6 +26,12 @@ export interface MarketPricingRules {
   maxMarginRate: number
   /** Paliers en multiples du lot minimum (bornés au plus grand MOQ usine), avec la remise visée */
   tiers: Array<{ lotMultiple: number; discount: number }>
+  /** Marche (FCFA) a partir duquel un produit est de forte valeur : ses remises de palier
+   * sont compressees pour ne pas cannibaliser la vente B2B (devis corporate) */
+  highValueMarketFcfa: number
+  /** Produits de forte valeur : le palier le plus profond ne descend jamais sous
+   * (1 - maxTierDropVsUnit) x le prix unitaire — attractif en valeur absolue, raisonnable en marge */
+  maxTierDropVsUnit: number
 }
 
 export const DDM_PRICING_RULES: MarketPricingRules = {
@@ -35,6 +41,8 @@ export const DDM_PRICING_RULES: MarketPricingRules = {
   minMarginRate: 15,
   maxMarginRate: 800,
   tiers: [{ lotMultiple: 3, discount: 0.28 }, { lotMultiple: 10, discount: 0.35 }],
+  highValueMarketFcfa: 30_000,
+  maxTierDropVsUnit: 0.15,
 }
 
 export interface FeeSettings {
@@ -123,9 +131,14 @@ export function marketPricing(input: {
     return { source: 'estimé', marginRate: round1(entry), tiers, competitiveness: 'ok' }
   }
 
+  // Remise effective plafonnee pour les produits de forte valeur : au-dela de l'unite,
+  // un palier ne descend pas sous (1 - maxTierDropVsUnit) x le prix unitaire. La remise
+  // reste attractive en valeur absolue sans casser la coherence avec les devis B2B.
+  const maxHighValueDiscount = 1 - (1 - rules.unitDiscount) * (1 - rules.maxTierDropVsUnit)
   const marginAt = (qty: number, discount: number) => Math.min(...refs.map(r => {
     const shipping = r.shippingPerUnit(qty)
-    return marginFor(unitForPaid(r.marketFcfa * (1 - discount), qty, fees, shipping), r.costFcfa)
+    const eff = r.marketFcfa >= rules.highValueMarketFcfa ? Math.min(discount, maxHighValueDiscount) : discount
+    return marginFor(unitForPaid(r.marketFcfa * (1 - eff), qty, fees, shipping), r.costFcfa)
   }))
 
   // Prix catalogue = ancrage à l'unité : une pièce achetée seule paie market × (1 − unitDiscount).

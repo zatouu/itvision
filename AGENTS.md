@@ -155,7 +155,10 @@ déclarée dans `index.ts` ; images dans `public/images/suppliers/<fournisseur>/
 
 - **Prix calé sur Dakar** (`pricing-rules.ts`) : le prix catalogue est ancré sur l'achat à l'unité
   = −10 % vs Dakar (la marge unitaire finance la logistique, plafond 800 % — garde-fou, le prix paye reste cale a -10 % du marche) ; paliers dégressifs :
-  lot minimum −20 %, jusqu'à −35 % au gros volume ; marge produit ≥ 15 %. Sans relevé : famille
+  lot minimum −20 %, jusqu'à −35 % au gros volume ; marge produit ≥ 15 %.
+  Produits de forte valeur (marché ≥ 30 000 F) : remises de palier compressées — le palier le
+  plus profond ne descend pas sous 85 % du prix unitaire (`maxTierDropVsUnit`), pour rester
+  attractif en valeur absolue sans cannibaliser les devis B2B corporate. Sans relevé : famille
   comparable (`marketLike`) sinon 1er quartile des marges relevées.
   Le calcul reproduit `cart-calculator` (vérifié contre `/api/pricing/quote`).
 - **Lot minimum** (`min-order.ts`) : ligne ≥ 10 000 F, MOQ usine / 10 acheteurs, articles ≥ 5 kg en maritime.

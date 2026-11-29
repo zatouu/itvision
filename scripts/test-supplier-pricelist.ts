@@ -62,4 +62,19 @@ const est = marketPricing({ refs: [], minOrderQty: 10, maxFactoryMoq: 100, fees,
 assert.equal(est.source, 'estimé')
 assert.equal(est.marginRate, 60)
 assert.ok(est.tiers.every(t => t.marginRate >= 15 && t.marginRate < 60))
+// Produit de forte valeur (marche >= 30 000 F) : paliers compresses — le plus profond ne
+// descend pas sous 85 % du prix unitaire, pour ne pas cannibaliser les devis B2B
+const hv = marketPricing({ refs: [{ costFcfa: 8_400, marketFcfa: 75_000, shippingPerUnit: () => 2_000 }], minOrderQty: 1, maxFactoryMoq: 50, fees, fallbackMarginRate: 50 })
+const hvUnit = paidPerUnit(8_400 * (1 + hv.marginRate / 100), 1, fees, 2_000)
+near(hvUnit, 67_500)
+for (const tier of hv.tiers) {
+  const paid = paidPerUnit(8_400 * (1 + tier.marginRate / 100), tier.minQty, fees, 2_000)
+  assert.ok(paid >= hvUnit * 0.84, 'palier ' + tier.minQty + 'pcs trop profond : ' + paid + ' vs plancher ' + hvUnit * 0.85)
+  assert.ok(paid < hvUnit, 'palier ' + tier.minQty + 'pcs doit rester attractif (< unite)')
+}
+// Produit bon marche inchange : profondeur virale integrale conservee
+const low = marketPricing({ refs: [{ costFcfa: 4_250, marketFcfa: 15_000, shippingPerUnit: () => 1_700 }], minOrderQty: 5, maxFactoryMoq: 50, fees, fallbackMarginRate: 50 })
+assert.ok(low.tiers.length >= 2, 'produit bon marche : echelle de paliers conservee')
+const lowDeep = low.tiers.at(-1)!
+assert.ok(paidPerUnit(4_250 * (1 + lowDeep.marginRate / 100), lowDeep.minQty, fees, 1_700) < 15_000 * 0.7, 'produit bon marche : profondeur -30 % ou plus conservee')
 console.log('Lot minimum et prix fournisseurs : assertions OK')
