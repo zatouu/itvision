@@ -10,6 +10,12 @@
 import type { SupplierPricelist } from './types'
 
 export const SMARTLOCK_MARKET: SupplierPricelist['market'] = {
+  // ── Serrure empreinte OS967F — relevé terrain : ventes réelles IT Vision B2B Dakar ──
+  'finger-os967f': [
+    { variant: 'Standard', fcfa: 75_000, shop: 'vente IT Vision B2B Dakar (tarif lot Teylio)', url: 'https://ddm.sn/' },
+    { variant: 'Standard', fcfa: 85_000, shop: 'vente IT Vision B2B Dakar (tarif unitaire)', url: 'https://ddm.sn/' },
+  ],
+
   // ── Ancre reconnaissance faciale (serrures AI p3, Face ID p30-42, villa p4) ──
   'ai-os859tyai': [
     { variant: 'Standard', fcfa: 114_000, shop: 'jumia.sn (serrure Tuya reconnaissance faciale)', url: 'https://www.jumia.sn/catalog/?q=serrure+reconnaissance+faciale' },

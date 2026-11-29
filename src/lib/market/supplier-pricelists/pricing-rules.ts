@@ -33,7 +33,7 @@ export const DDM_PRICING_RULES: MarketPricingRules = {
   entryDiscount: 0.2,
   bulkDiscount: 0.35,
   minMarginRate: 15,
-  maxMarginRate: 250,
+  maxMarginRate: 800,
   tiers: [{ lotMultiple: 3, discount: 0.28 }, { lotMultiple: 10, discount: 0.35 }],
 }
 

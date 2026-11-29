@@ -31,7 +31,7 @@ import { isVideoFileUrl } from '@/lib/media'
  *     sourcePlatform?: string      // '1688' | 'aliexpress' | 'taobao'
  *   }>
  *   options?: {
- *     marginRate?: number          // Défaut : SOURCING_MARGIN_RATE (15 %)
+ *     marginRate?: number          // Défaut : plancher unitaire 50-100 % selon le ticket (pricing/constants.ts)
  *     serviceFeeRate?: number      // Défaut : 10 %
  *     b2bDiscountPercent?: number  // Defaut: 15%
  *     reformatDescriptions?: boolean // Traduction et mise en forme par le gateway IA (défaut : true)

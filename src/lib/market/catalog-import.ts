@@ -1,7 +1,7 @@
 import Product from '@/lib/models/Product'
 import { computeProductPricing } from '@/lib/logistics'
 import { configuredShippingRates, type SharedPricingConfig } from '@/lib/pricing/shared-settings'
-import { CHINA_INLAND_TRANSPORT_CNY, type SourceCurrency } from '@/lib/pricing/constants'
+import { CHINA_INLAND_TRANSPORT_CNY, importUnitMarginFloor, type SourceCurrency } from '@/lib/pricing/constants'
 import { qwenChat } from '@/lib/ai/qwen'
 
 /**
@@ -113,7 +113,11 @@ export function importPricing(input: {
   const currency = (input.currency || 'CNY').toUpperCase()
   const exchangeRate = config.sourceCurrencyRates[currency as SourceCurrency]
   if (!Number.isFinite(exchangeRate) || exchangeRate <= 0) throw new Error('Devise source non configuree')
-  const marginRate = input.marginRate ?? IMPORT_MARGIN_RATE
+  // Marge plancher à l'unité : une vente d'une pièce finance la logistique (50-100 % selon le
+  // ticket, voir pricing/constants.ts). Un marginRate explicite (grille, option admin) prime ;
+  // SOURCING_MARGIN_RATE ne peut que relever le plancher, jamais passer en dessous.
+  const costFcfa = input.sourcePrice * exchangeRate
+  const marginRate = input.marginRate ?? Math.max(IMPORT_MARGIN_RATE, importUnitMarginFloor(costFcfa))
   const serviceFeeRate = input.serviceFeeRate ?? config.defaults.defaultServiceFeeRate
   const insuranceRate = input.insuranceRate ?? config.defaults.defaultInsuranceRate
   const pricing = computeProductPricing({

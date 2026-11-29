@@ -33,3 +33,21 @@ console.log('  paliers:', sw.tiers.map((t) => t.minQty + 'pcs marge ' + t.margin
 const usw = Math.round(50 * CNY * (1 + sw.marginRate / 100))
 console.log('  paye client a l unite:', Math.round(paidPerUnit(usw, 1, fees, 1700)).toLocaleString('fr-FR'), 'F (vs 15 000 F Dakar)')
 console.log('  gain brut DDM/unite avant frais ops:', (usw - 50 * CNY).toLocaleString('fr-FR'), 'F')
+
+// Serrure empreinte OS967F : cout usine 99 ¥, releves terrain IT Vision 75 000 / 85 000 F
+const os = marketPricing({
+  refs: [
+    { costFcfa: 99 * CNY, marketFcfa: 75_000, shippingPerUnit: () => 2_000 },
+    { costFcfa: 99 * CNY, marketFcfa: 85_000, shippingPerUnit: () => 2_000 },
+  ],
+  minOrderQty: 1,
+  maxFactoryMoq: 50,
+  fees,
+  fallbackMarginRate: 40,
+})
+console.log('SERRURE OS967F (coute ~' + 99 * CNY + ' F, releves terrain 75 000 / 85 000 F) :')
+console.log('  marge catalogue:', os.marginRate, '% → prix unitaire ~', Math.round(99 * CNY * (1 + os.marginRate / 100)).toLocaleString('fr-FR'), 'F + frais')
+console.log('  paliers:', os.tiers.map((t) => t.minQty + 'pcs marge ' + t.marginRate + '%').join(' · ') || 'aucun')
+const uos = Math.round(99 * CNY * (1 + os.marginRate / 100))
+console.log('  paye client a l unite:', Math.round(paidPerUnit(uos, 1, fees, 2000)).toLocaleString('fr-FR'), 'F (vs 75 000-85 000 F Dakar)')
+console.log('  gain brut DDM/unite avant frais ops:', (uos - 99 * CNY).toLocaleString('fr-FR'), 'F')

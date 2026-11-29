@@ -140,6 +140,11 @@ relevé (CNY sur 1688, USD/EUR/FCFA… sur AliExpress/Alibaba) est converti en �
 (`src/lib/market/catalog-import.ts`) ; le prix d'origine est tracé dans
 `sourcing.sourcePrice` / `sourcing.sourceCurrency` / `sourcing.inlandTransportCny`.
 
+- **Marge à l'unité** (`importUnitMarginFloor` dans `src/lib/pricing/constants.ts`) : tout import
+  sans relevé de marché garde une marge plancher dégressive — 100 % sous 5 000 F de coût, 75 % sous
+  30 000 F, 50 % au-delà — pour que la vente d'une seule pièce finance la logistique. Un
+  `marginRate` explicite prime ; `SOURCING_MARGIN_RATE` ne peut que relever le plancher.
+
 ## Grilles de fournisseurs directs (usines)
 
 Grille reçue (PDF/Excel) → `src/lib/market/supplier-pricelists/<fournisseur>.ts` (familles + variantes
@@ -149,7 +154,7 @@ déclarée dans `index.ts` ; images dans `public/images/suppliers/<fournisseur>/
 `npm run import:zhilian:dry` / `npm run import:zhilian`. Tests : `npm run test:supplier-pricelist`.
 
 - **Prix calé sur Dakar** (`pricing-rules.ts`) : le prix catalogue est ancré sur l'achat à l'unité
-  = −10 % vs Dakar (la marge unitaire finance la logistique, plafond 250 %) ; paliers dégressifs :
+  = −10 % vs Dakar (la marge unitaire finance la logistique, plafond 800 % — garde-fou, le prix paye reste cale a -10 % du marche) ; paliers dégressifs :
   lot minimum −20 %, jusqu'à −35 % au gros volume ; marge produit ≥ 15 %. Sans relevé : famille
   comparable (`marketLike`) sinon 1er quartile des marges relevées.
   Le calcul reproduit `cart-calculator` (vérifié contre `/api/pricing/quote`).

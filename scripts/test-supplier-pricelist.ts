@@ -29,10 +29,15 @@ const fees = { insuranceRate: 2.5 }
 const near = (a: number, b: number, tol = 0.02) => assert.ok(Math.abs(a - b) / b <= tol, `${a} ≉ ${b}`)
 near(paidPerUnit(unitForPaid(8_000, 10, fees, 500), 10, fees, 500), 8_000, 0.005)
 const ref = { costFcfa: 4_000, marketFcfa: 10_000, shippingPerUnit: () => 500 }
-// Plafond de marge a l’unite : un cout tres bas ne depasse jamais 250 % (prix encore bien sous Dakar)
+// Ancre unitaire integrale : meme un cout tres bas est calibre a -10 % du marche tant que le
+// plafond 800 % ne bride pas (le prix paye ne depasse jamais 90 % du marche, cap ou pas)
 const cheap = marketPricing({ refs: [{ costFcfa: 1_000, marketFcfa: 10_000, shippingPerUnit: () => 500 }], minOrderQty: 10, maxFactoryMoq: 100, fees, fallbackMarginRate: 50 })
-assert.equal(cheap.marginRate, 250)
-assert.ok(paidPerUnit(1_000 * (1 + cheap.marginRate / 100), 1, fees, 500) < 9_000)
+assert.ok(cheap.marginRate < 800)
+near(paidPerUnit(1_000 * (1 + cheap.marginRate / 100), 1, fees, 500), 9_000)
+// Cas extreme (cout derisoire) : le plafond 800 % bride, le client paie encore moins cher
+const extreme = marketPricing({ refs: [{ costFcfa: 200, marketFcfa: 10_000, shippingPerUnit: () => 500 }], minOrderQty: 10, maxFactoryMoq: 100, fees, fallbackMarginRate: 50 })
+assert.equal(extreme.marginRate, 800)
+assert.ok(paidPerUnit(200 * (1 + extreme.marginRate / 100), 1, fees, 500) < 9_000)
 const p = marketPricing({ refs: [ref], minOrderQty: 10, maxFactoryMoq: 100, fees, fallbackMarginRate: 50 })
 assert.equal(p.competitiveness, 'ok')
 // Prix catalogue = ancre unitaire : 1 piece payee market x (1 - 10 %)

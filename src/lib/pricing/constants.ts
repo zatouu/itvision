@@ -32,6 +32,20 @@ export const SOURCE_CURRENCY_RATES: Record<string, number> = {
   SAR: Number(process.env.EXCHANGE_RATE_SAR || 160),
 }
 
+
+/**
+ * Marge plancher à l'unité pour les imports sans relevé de marché (smart-import, agents de
+ * sourcing) : la vente d'une seule pièce doit financer la logistique (commande, réception,
+ * vérification, livraison Dakar). Dégressive en valeur absolue — les petits accessoires
+ * supportent ×2 au détail local, les produits chers dégagent déjà une marge conséquente à 50 %.
+ * Plancher métier validé : 50-100 % selon le ticket.
+ */
+export function importUnitMarginFloor(costFcfa: number): number {
+  if (costFcfa < 5_000) return 100
+  if (costFcfa < 30_000) return 75
+  return 50
+}
+
 export function sourceCurrencyRate(currency?: string): number {
   return SOURCE_CURRENCY_RATES[currency || 'CNY'] || DEFAULT_EXCHANGE_RATE
 }

@@ -51,7 +51,7 @@ const SourcingState = Annotation.Root({
   extracted: Annotation<Product1688[]>,
   failed: Annotation<string[]>,
   blockedReason: Annotation<string | undefined>,
-  scored: Annotation<Array<{ product: Product1688; baseCost: number; exchangeRate: number; suggestedPrice: number; serviceFeeRate?: number; insuranceRate?: number }>>,
+  scored: Annotation<Array<{ product: Product1688; baseCost: number; exchangeRate: number; suggestedPrice: number; marginRate?: number; serviceFeeRate?: number; insuranceRate?: number }>>,
   imported: Annotation<Array<{ productId: string; name: string; price: number }>>,
   summary: Annotation<Record<string, unknown>>,
 })
@@ -327,10 +327,10 @@ async function score(state: typeof SourcingState.State) {
   const pricingSettings = await readSharedPricing()
   const scored = state.extracted.map((p) => {
     const platform = p.platform || '1688'
-    const priced = importPricing({ sourcePrice: p.price1688 || 0, currency: p.price1688Currency, platform, marginRate: MARGIN_RATE }, pricingSettings.config)
+    const priced = importPricing({ sourcePrice: p.price1688 || 0, currency: p.price1688Currency, platform }, pricingSettings.config)
     const exchangeRate = priced.exchangeRate
     const baseCost = Math.round((p.price1688 || 0) * exchangeRate)
-    return { product: p, baseCost, exchangeRate, suggestedPrice: priced.price, serviceFeeRate: priced.serviceFeeRate, insuranceRate: priced.insuranceRate }
+    return { product: p, baseCost, exchangeRate, suggestedPrice: priced.price, marginRate: priced.marginRate, serviceFeeRate: priced.serviceFeeRate, insuranceRate: priced.insuranceRate }
   })
   return { scored }
 }
@@ -372,7 +372,7 @@ async function importDrafts(state: typeof SourcingState.State) {
       price: item.suggestedPrice,
       currency: 'FCFA',
       baseCost: item.baseCost,
-      marginRate: MARGIN_RATE,
+      marginRate: item.marginRate,
       image: images.image,
       gallery: images.gallery,
       features: (p.features || []).slice(0, 8),
