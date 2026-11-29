@@ -92,3 +92,4 @@ data/agent-worker.pid
 # Sentry Config File
 .env.sentry-build-plugin
 .scrape-profile/
+data/scrape-1688/

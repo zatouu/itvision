@@ -115,6 +115,28 @@ Agents corporate (mêmes règles HITL que les agents market) :
 Déclenchement manuel : `POST /api/cron/maintenance { job: 'corporate-agents' }`
 (header `x-cron-secret`). Les décisions s'instruisent dans `/admin/copilot`.
 
+
+## Pipeline 1688 → DDM (scraping CDP automatisé)
+
+`npm run scrape:1688 -- <shopUrl|urls.txt> [--limit N] [--no-import] [--include-review] [--out dir]`
+(`scripts/1688/pipeline.js`). Prérequis : Chrome lancé avec `--remote-debugging-port=9222`
+(profil dédié), connecté à 1688.com **et** à ddm.sn/admin (le cookie `auth-token` du même
+Chrome sert à l'import — aucun secret à copier).
+
+- **Extraction** : injection de `extension/content.js` dans la page réelle puis
+  `window.itVisionScrape()` — un seul extracteur pour l'extension et le pipeline.
+- **Listing boutique** : parcours récursif des shadow roots (les listes 1688 sont en web
+  components) + snowball des recommandations des offres vedettes.
+- **Mapping** : `scripts/1688/lib/transform.js` porte `transformProductForSmartApi` de
+  l'extension — toute évolution du contrat smart-import doit être reportée dans les deux.
+- **Filtres** (`lib/filter.js`) : normes électriques — 澳规/英规/美规 rejetées sauf si des
+  variantes 欧规/万用 coexistent (statut « à revoir ») ; marques connues = contrefaçon, rejetées.
+- **Import** : lots de 10 vers `/api/admin/products/smart-import` (brouillons, dédoublonnage
+  et tarification côté serveur). Reprise possible : les offres déjà scrapées dans le dossier
+  `--out` ne sont pas re-téléchargées ; sortie dans `data/scrape-1688/` (ignoré par git).
+- **Anti-blocage** : délais aléatoires 2-4 s entre pages, scraping séquentiel ; n'ouvrir le port
+  9222 que pendant le scraping (tout programme local peut piloter la session).
+
 ## Catalogue B2B — règle métier
 
 `src/lib/market/corporate-catalog.ts` est la source unique : le catalogue

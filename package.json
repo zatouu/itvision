@@ -30,6 +30,7 @@
     "test:sourcing-policy": "tsx scripts/test-sourcing-policy.ts",
     "test:supplier-pricelist": "tsx scripts/test-supplier-pricelist.ts",
     "test:e2e": "playwright test",
+    "scrape:1688": "node scripts/1688/pipeline.js",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:headed": "playwright test --headed",
     "test:e2e:debug": "playwright test --debug",
