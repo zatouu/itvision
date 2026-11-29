@@ -35,7 +35,15 @@ async function shopOfferLinksOnPage(context, url) {
   try {
     await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
     await sleep(3500);
-    return await page.evaluate(walkOfferLinks);
+    // scroll pour déclencher le lazy-load
+    for (let i = 0; i < 4; i++) { await page.mouse.wheel(0, 1200).catch(() => {}); await sleep(700); }
+    // le contenu boutique est souvent dans des iframes cross-origin (xstore…) :
+    // inaccessible au DOM principal mais visible pour Playwright — on agrège toutes les frames
+    const all = new Set();
+    for (const frame of page.frames()) {
+      for (const u of await frame.evaluate(walkOfferLinks).catch(() => [])) all.add(u);
+    }
+    return Array.from(all);
   } catch { return []; } finally { await page.close().catch(() => {}); }
 }
 
@@ -59,4 +67,24 @@ function walkOfferLinks() {
   return Array.from(out);
 }
 
-module.exports = { extractOffer, shopOfferLinksOnPage, walkOfferLinks };
+/** Recherche 1688 par mots-clés — ciblage automatique des produits par catégorie.
+ *  Les pages s.1688.com sont moins protégées que les catalogues boutique. */
+async function searchOffers(context, keywords, pages) {
+  const all = new Set();
+  for (let pg = 1; pg <= (pages || 1); pg++) {
+    const page = await context.newPage();
+    try {
+      const url = 'https://s.1688.com/selloffer/offer_search.htm?keywords=' + encodeURIComponent(keywords) + '&beginPage=' + pg;
+      await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
+      await sleep(3500);
+      for (let i = 0; i < 4; i++) { await page.mouse.wheel(0, 1200).catch(() => {}); await sleep(700); }
+      for (const frame of page.frames()) {
+        for (const u of await frame.evaluate(walkOfferLinks).catch(() => [])) all.add(u);
+      }
+    } catch { /* page ignorée */ } finally { await page.close().catch(() => {}); }
+    await sleep(1500);
+  }
+  return Array.from(all);
+}
+
+module.exports = { extractOffer, shopOfferLinksOnPage, walkOfferLinks, searchOffers };

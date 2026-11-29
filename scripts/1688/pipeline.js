@@ -17,7 +17,7 @@
 const fs = require('fs');
 const path = require('path');
 const { connect, adminCookie, jitter } = require('./lib/cdp');
-const { extractOffer, shopOfferLinksOnPage } = require('./lib/extract-offer');
+const { extractOffer, shopOfferLinksOnPage, searchOffers } = require('./lib/extract-offer');
 const { classify } = require('./lib/filter');
 const { transformProductForSmartApi } = require('./lib/transform');
 
@@ -58,7 +58,13 @@ async function importBatch(cookie, products) {
 
   // 1. Liste des offres
   let urls;
-  if (/^https?:/.test(target)) urls = await listShopOffers(context, target);
+  if (/^search:/.test(target)) {
+    const kw = target.slice(7);
+    const pages = Number(optVal('--pages', '2'));
+    console.log('recherche 1688: « ' + kw + ' » sur ' + pages + ' page(s)');
+    urls = await searchOffers(context, kw, pages);
+    console.log(urls.length + ' offres trouvées');
+  } else if (/^https?:/.test(target)) urls = await listShopOffers(context, target);
   else urls = fs.readFileSync(target, 'utf8').split(/\r?\n/).map(l => l.trim()).filter(l => /^https?:/.test(l));
   const limit = Number(optVal('--limit', '0')) || urls.length;
   urls = urls.slice(0, limit);
