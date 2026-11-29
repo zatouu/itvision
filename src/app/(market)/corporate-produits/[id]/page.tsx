@@ -5,8 +5,8 @@ import { connectDB } from '@/lib/db'
 import ProductValidated from '@/lib/models/Product'
 import CorporateProductDetailClient from '@/components/corporate/CorporateProductDetailClient'
 import type { ProductDetailData } from '@/components/corporate/CorporateProductDetailClient'
-import { corporateCatalogFilter, corporatePrices } from '@/lib/market/corporate-catalog'
-import { readMarketUnitDiscount } from '@/lib/market/market-anchor'
+import { corporateCatalogFilter, corporateTagline, corporateDescription, corporateFeatures, corporateCategory } from '@/lib/market/corporate-catalog'
+import { corporateSalePrice, readMarketUnitDiscount, readPricingConfigSafe } from '@/lib/market/market-anchor'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -20,7 +20,7 @@ const getProduct = cache(async (id: string) => {
   try {
     await connectDB()
     const doc = await ProductValidated.findOne({ _id: id, ...corporateCatalogFilter() })
-      .select('name category description tagline image price b2bPrice marketPriceFcfa currency features stockStatus stockQuantity brand weight dimensions model warranty leadTimeDays')
+      .select('name category description tagline image price b2bPrice marketPriceFcfa price1688 weightKg currency features stockStatus stockQuantity brand weight dimensions model warranty leadTimeDays')
       .lean() as any
     return doc ?? null
   } catch {
@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const { id } = await params
   const doc = await getProduct(id)
   if (!doc) return { title: 'Produit introuvable — IT Vision Plus', robots: { index: false } }
-  const description = stripHtml(doc.description || doc.tagline || '').slice(0, 160)
+  const description = stripHtml(corporateDescription(doc.description) || corporateTagline(doc.tagline) || '').slice(0, 160)
     || `${doc.name} : fourniture, installation et maintenance par IT Vision Plus à Dakar.`
   const canonical = `/produits/${String(doc._id)}`
   return {
@@ -57,7 +57,7 @@ export default async function CorporateProductDetailPage({ params }: { params: P
   const stockStatus: string = doc.stockStatus || 'preorder'
   const stockQuantity: number = typeof doc.stockQuantity === 'number' ? doc.stockQuantity : 0
   const unitDiscount = await readMarketUnitDiscount()
-  const { unitPrice: priceAmount, volumePrice: volumePriceAmount } = corporatePrices(doc, unitDiscount)
+  const priceAmount = corporateSalePrice(doc, unitDiscount, await readPricingConfigSafe())
 
   const inStock = stockStatus === 'in_stock'
   const outOfStock = stockStatus === 'out_of_stock'
@@ -69,16 +69,15 @@ export default async function CorporateProductDetailPage({ params }: { params: P
   const product: ProductDetailData = {
     id: String(doc._id),
     name: doc.name || 'Produit',
-    category: doc.category || '',
-    description: stripHtml(doc.description || doc.tagline || ''),
-    tagline: doc.tagline || undefined,
+    category: corporateCategory(doc.category) || '',
+    description: stripHtml(corporateDescription(doc.description) || corporateTagline(doc.tagline) || ''),
+    tagline: corporateTagline(doc.tagline),
     image: doc.image || undefined,
-    features: Array.isArray(doc.features) ? doc.features.filter(Boolean) : [],
+    features: corporateFeatures(doc.features),
     stockStatus,
     stockQuantity,
     stockLabel,
     priceAmount,
-    volumePriceAmount,
     currency: doc.currency || 'FCFA',
     brand: doc.brand || undefined,
     weight: doc.weight ? String(doc.weight) : undefined,

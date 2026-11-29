@@ -26,6 +26,15 @@ export async function readMarketUnitDiscount(): Promise<number> {
   try { return marketUnitDiscount((await readSharedPricing()).config) } catch { return DDM_PRICING_RULES.unitDiscount }
 }
 
+/** Config tarifaire lue en base ; repli sur les valeurs par défaut pour ne jamais casser une vitrine. */
+export async function readPricingConfigSafe(): Promise<SharedPricingConfig> {
+  try { return (await readSharedPricing()).config } catch {
+    const { BASE_SHIPPING_RATES } = await import('@/lib/logistics')
+    const { DEFAULT_PRICING_SETTINGS } = await import('@/lib/pricing/settings')
+    return { defaults: DEFAULT_PRICING_SETTINGS, sourceCurrencyRates: { CNY: DEFAULT_PRICING_SETTINGS.defaultExchangeRate }, shippingRates: BASE_SHIPPING_RATES } as unknown as SharedPricingConfig
+  }
+}
+
 export function feeSettings(config: SharedPricingConfig): FeeSettings {
   return {
     insuranceRate: config.defaults.defaultInsuranceRate,
@@ -83,4 +92,31 @@ export function marketAnchoredPrice(product: AnchorProduct, config: SharedPricin
   const pricing = computeProductPricing({ ...product, marginRate }, configuredShippingRates(config), 1, config.defaults.singleImportServiceFeeRate, config.defaults)
   const total = pricing.totalWithFees ?? pricing.salePrice ?? 0
   return { targetPaidFcfa: Math.round(target), price: floorDown(total), marginRate, shippingFcfa: shipping, competitiveness: raw >= minMarginRate ? 'ok' : 'marge plancher' }
+}
+
+type CorporateDoc = object
+
+/**
+ * Prix de vente corporate : un seul prix, celui auquel IT Vision vend le produit à un client
+ * entreprise. Pour un produit importé, il ne descend jamais sous ce que le même produit coûterait
+ * livré à Dakar sur DDM (référence marché calée, sinon catalogue + transport aérien 15 j estimé) :
+ * les `b2bPrice` calculés hors transport à l'import (−15 % du prix public) ne peuvent pas casser
+ * le positionnement. La négociation proprement dite reste l'affaire des devis, pas de la vitrine.
+ */
+export function corporateSalePrice(doc: CorporateDoc, unitDiscount: number, config: SharedPricingConfig): number | undefined {
+  const { price, b2bPrice, marketPriceFcfa, price1688, weightKg } = doc as { price?: unknown; b2bPrice?: unknown; marketPriceFcfa?: unknown; price1688?: unknown; weightKg?: unknown }
+  const unit = typeof price === 'number' && price > 0 ? price : undefined
+  const b2b = typeof b2bPrice === 'number' && b2bPrice > 0 ? b2bPrice : undefined
+  const imported = typeof price1688 === 'number' && price1688 > 0
+  if (!imported) return b2b ?? unit
+  const anchored = typeof marketPriceFcfa === 'number' && marketPriceFcfa > 0
+    ? Math.floor(marketPriceFcfa * (1 - unitDiscount) / 100) * 100
+    : undefined
+  const shipping = unit !== undefined
+    ? shippingPerUnit(config, typeof weightKg === 'number' && weightKg > 0 ? weightKg : DEFAULT_WEIGHT_KG, undefined, 1, false).perUnitFcfa
+    : 0
+  const estimated = unit !== undefined ? Math.ceil((unit + shipping) / 100) * 100 : undefined
+  const floor = anchored ?? estimated
+  const best = Math.max(b2b ?? 0, floor ?? 0)
+  return best > 0 ? best : undefined
 }

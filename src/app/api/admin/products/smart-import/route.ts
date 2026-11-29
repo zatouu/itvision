@@ -4,7 +4,7 @@ import Product from '@/lib/models/Product'
 import { requireAuth } from '@/lib/jwt'
 import { defaultProductCategories } from '@/lib/data/default-categories'
 import { qwenChat, qwenVision } from '@/lib/ai/qwen'
-import { canonicalSource, CHINA_INLAND_TRANSPORT_CNY, estimateWeightKg, findImportedProduct, importPricing, importSourcePrice, toCny } from '@/lib/market/catalog-import'
+import { canonicalSource, CHINA_INLAND_TRANSPORT_CNY, estimateWeightKg, findImportedProduct, importMinOrderQty, importPricing, importSourcePrice, toCny } from '@/lib/market/catalog-import'
 import { localizeProductImages } from '@/lib/agents/sourcing/localize-images'
 import { readSharedPricing } from '@/lib/pricing/shared-settings'
 import { isVideoFileUrl } from '@/lib/media'
@@ -667,6 +667,7 @@ export async function POST(req: NextRequest) {
           // Quantité disponible par défaut d'un produit importé (sur commande)
           stockQuantity: 100,
           requiresQuote,
+          minOrderQty: price > 0 ? importMinOrderQty(price) : 1,
           isPublished: autoPublish,
           weightKg,
           weightEstimated: weightEstimated || !volumeM3,

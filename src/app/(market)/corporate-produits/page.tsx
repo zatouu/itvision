@@ -1,8 +1,8 @@
 import { connectDB } from '@/lib/db'
 import ProductValidated from '@/lib/models/Product'
 import CorporateCatalogClient from '@/components/corporate/CorporateCatalogClient'
-import { corporateCatalogFilter, corporatePrices } from '@/lib/market/corporate-catalog'
-import { readMarketUnitDiscount } from '@/lib/market/market-anchor'
+import { corporateCatalogFilter, corporateTagline, corporateDescription, corporateFeatures } from '@/lib/market/corporate-catalog'
+import { corporateSalePrice, readMarketUnitDiscount, readPricingConfigSafe } from '@/lib/market/market-anchor'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -137,10 +137,11 @@ async function fetchProducts(): Promise<CorporateProduct[]> {
   try {
     await connectDB()
     const unitDiscount = await readMarketUnitDiscount()
+    const pricingConfig = await readPricingConfigSafe()
     // ⚠️ Produits IT Vision uniquement (jamais un vendeur tiers) — règle partagée
     // avec /api/corporate/products : src/lib/market/corporate-catalog.ts
     const docs = await ProductValidated.find(corporateCatalogFilter())
-      .select('name category description tagline image price b2bPrice marketPriceFcfa currency features stockStatus stockQuantity leadTimeDays isFeatured corporateVisible channels')
+      .select('name category description tagline image price b2bPrice marketPriceFcfa price1688 weightKg currency features stockStatus stockQuantity leadTimeDays isFeatured corporateVisible channels')
       .sort({ isFeatured: -1, corporateVisible: -1, category: 1, name: 1 })
       .limit(80)
       .lean()
@@ -152,18 +153,15 @@ async function fetchProducts(): Promise<CorporateProduct[]> {
         const stockStatus: StockStatus =
           doc.stockStatus === 'in_stock' || doc.stockStatus === 'out_of_stock' ? doc.stockStatus : 'preorder'
         const stockQuantity: number = typeof doc.stockQuantity === 'number' ? doc.stockQuantity : 0
-        const { unitPrice: priceAmount, volumePrice: volumePriceAmount } = corporatePrices(doc, unitDiscount)
-        const features: string[] = Array.isArray(doc.features)
-          ? doc.features.filter(Boolean).slice(0, 4)
-          : []
+        const priceAmount = corporateSalePrice(doc, unitDiscount, pricingConfig)
+        const features: string[] = corporateFeatures(doc.features).slice(0, 4)
         return {
           id: String(doc._id),
           name: doc.name || 'Produit',
           category,
-          description: stripHtml(doc.description || doc.tagline || ''),
+          description: stripHtml(corporateDescription(doc.description) || corporateTagline(doc.tagline) || ''),
           image: doc.image || undefined,
           priceAmount,
-          volumePriceAmount,
           currency: doc.currency || 'FCFA',
           features,
           stockStatus,

@@ -141,6 +141,16 @@ export function importPricing(input: {
   }
 }
 
+/**
+ * Lot minimum d'un import standard : sous un certain prix unitaire, vendre une seule pièce ne vaut
+ * pas l'effort logistique (commande, réception, vérification, livraison Dakar) — on vend par 5 ou 10.
+ * Un MOQ fournisseur plus élevé prime toujours.
+ */
+export function importMinOrderQty(unitPriceFcfa: number, platformMoq?: number): number {
+  const base = unitPriceFcfa < 3_000 ? 10 : unitPriceFcfa < 10_000 ? 5 : 1
+  return Math.max(base, Math.max(1, Math.floor(platformMoq || 1)))
+}
+
 const WEIGHT_HINTS: Array<[RegExp, number]> = [
   [/\b(perceuse|meuleuse|visseuse|scie|compresseur|onduleur|ups|batterie|battery)\b/i, 2.5],
   [/\b(nvr|dvr|enregistreur|switch|routeur|router|rack|baie)\b/i, 1.5],

@@ -2,7 +2,9 @@ import assert from 'node:assert/strict'
 import { ddmMinOrderQty, roundUpToLot } from '../src/lib/market/supplier-pricelists/min-order'
 import { marketPricing, paidPerUnit, unitForPaid } from '../src/lib/market/supplier-pricelists/pricing-rules'
 import { feeSettings, marketAnchoredPrice } from '../src/lib/market/market-anchor'
-import { corporatePrices } from '../src/lib/market/corporate-catalog'
+import { corporateFeatures, corporateDescription, corporateTagline, corporateCategory } from '../src/lib/market/corporate-catalog'
+import { corporateSalePrice } from '../src/lib/market/market-anchor'
+import { importMinOrderQty } from '../src/lib/market/catalog-import'
 import { BASE_SHIPPING_RATES } from '../src/lib/logistics'
 import { DEFAULT_PRICING_SETTINGS } from '../src/lib/pricing/settings'
 import type { SharedPricingConfig } from '../src/lib/pricing/shared-settings'
@@ -104,9 +106,26 @@ assert.equal(marketAnchoredPrice({ marketPriceFcfa: 12_345, stockStatus: 'in_sto
 const tight = marketAnchoredPrice({ ...lock, marketPriceFcfa: 9_000 }, anchorConfig(10))!
 assert.equal(tight.marginRate, 15)
 assert.equal(tight.competitiveness, 'marge plancher')
-// Corporate = memes prix que DDM : unitaire hors transport (attractif) ; tarif entreprise seulement
-// s'il est sous le prix livre cale marche
-assert.deepEqual(corporatePrices({ price: 48_400, marketPriceFcfa: 85_000, b2bPrice: 70_000 }, 0.1), { unitPrice: 48_400, volumePrice: 70_000 })
-assert.deepEqual(corporatePrices({ price: 48_400, marketPriceFcfa: 85_000, b2bPrice: 80_000 }, 0.1), { unitPrice: 48_400, volumePrice: undefined })
-assert.deepEqual(corporatePrices({ price: 20_000 }, 0.1), { unitPrice: 20_000, volumePrice: undefined })
+// Corporate : un seul prix de vente, jamais sous le prix livre a Dakar pour un import —
+// les b2bPrice calcules hors transport a l'import (-15 %) ne cassent pas le positionnement
+const corporateCfg = anchorConfig(10)
+assert.equal(corporateSalePrice({ price: 48_400, marketPriceFcfa: 85_000, b2bPrice: 41_000, price1688: 99, weightKg: 2.5 }, 0.1, corporateCfg), 76_500)
+assert.equal(corporateSalePrice({ price: 48_400, marketPriceFcfa: 85_000, b2bPrice: 80_000, price1688: 99, weightKg: 2.5 }, 0.1, corporateCfg), 80_000)
+const noRef = corporateSalePrice({ price: 48_400, b2bPrice: 41_000, price1688: 99, weightKg: 2.5 }, 0.1, corporateCfg)!
+assert.ok(noRef > 48_400 && noRef > 41_000, 'sans reference : plancher = catalogue + transport aerien estime')
+assert.equal(corporateSalePrice({ price: 20_000, b2bPrice: 17_000 }, 0.1, corporateCfg), 17_000)
+assert.equal(corporateSalePrice({ price: 20_000 }, 0.1, corporateCfg), 20_000)
+// Le corporate ne trahit jamais le sourcing : ni plateforme, ni « source », ni origine Chine
+assert.equal(corporateTagline('Sourcé 1688 • Shenzhen Co.'), undefined)
+assert.equal(corporateTagline('Garantie et SAV IT Vision à Dakar'), 'Garantie et SAV IT Vision à Dakar')
+assert.ok(!corporateDescription('Bonne serrure. Produit sourcé sur 1688 — fournisseur vérifié. Installation rapide.')!.includes('1688'))
+assert.ok(corporateDescription('Bonne serrure. Installation rapide.')!.includes('Installation rapide'))
+assert.deepEqual(corporateFeatures(['Empreinte digitale', 'Import Chine direct usine']), ['Empreinte digitale'])
+assert.equal(corporateCategory('Catalogue import Chine'), undefined)
+assert.equal(corporateCategory('Sécurité'), 'Sécurité')
+// Lot minimum des petits imports : l'effort logistique doit valoir la peine, MOQ fournisseur respecte
+assert.equal(importMinOrderQty(1_500), 10)
+assert.equal(importMinOrderQty(6_000), 5)
+assert.equal(importMinOrderQty(12_000), 1)
+assert.equal(importMinOrderQty(12_000, 20), 20)
 console.log('Lot minimum et prix fournisseurs : assertions OK')

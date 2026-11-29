@@ -110,20 +110,36 @@ export function corporateCatalogFilter(params: CorporateCatalogParams = {}): Rec
 }
 
 /**
- * Prix affichés au corporate — exactement ceux de DDM, pour qu'aucun canal ne soit moins cher que l'autre :
- * - `unitPrice` : prix catalogue à l'unité, hors transport import (le prix attractif, identique sur DDM) ;
- * - `volumePrice` : tarif entreprise (`b2bPrice`, volume sur devis avec installation), seulement s'il est
- *   plus bas que le prix unitaire livré — avec une référence marché (fiche admin), marché × (1 − `unitDiscount`),
- *   le total livré en aérien 15 j sur lequel la marge est calée.
+ * Le corporate ne révèle jamais que le produit vient du sourcing import : ni plateforme, ni « sourcé »,
+ * ni origine Chine dans les textes visibles. Un produit y est un produit IT Vision, avec son prix.
  */
-export function corporatePrices(doc: object, unitDiscount: number): { unitPrice?: number; volumePrice?: number } {
-  const { price, b2bPrice, marketPriceFcfa } = doc as { price?: unknown; b2bPrice?: unknown; marketPriceFcfa?: unknown }
-  const delivered = typeof marketPriceFcfa === 'number' && marketPriceFcfa > 0 ? Math.floor(marketPriceFcfa * (1 - unitDiscount) / 100) * 100 : undefined
-  const unit = typeof price === 'number' && price > 0 ? price : undefined
-  const b2b = typeof b2bPrice === 'number' && b2bPrice > 0 ? b2bPrice : undefined
-  const reference = delivered ?? unit
-  return {
-    unitPrice: unit ?? b2b,
-    volumePrice: reference !== undefined && b2b !== undefined && b2b < reference ? b2b : undefined,
+const SOURCING_RE = /1688|taobao|aliexpress|alibaba|sourc[ée]|sourcing|import\s+chine|catalogue\s+import|\bchine\b|\bchinois\b|\bexw\b|dongguan|guangzhou/i
+
+/** Slogan/accroche : supprimé entièrement s'il trahit le sourcing (souvent « Sourcé 1688 • fournisseur »). */
+export function corporateTagline(tagline?: string): string | undefined {
+  const t = (tagline || '').trim()
+  return t && !SOURCING_RE.test(t) ? t : undefined
+}
+
+/** Description : les phrases qui trahissent le sourcing sont retirées, le reste est conservé. */
+export function corporateDescription(text?: string): string | undefined {
+  const t = (text || '').trim()
+  if (!t) return undefined
+  if (SOURCING_RE.test(t)) {
+    const kept = t.split(/(?<=[.!?…])\s+|\n+/).map(s => s.trim()).filter(s => s && !SOURCING_RE.test(s)).join(' ')
+    return kept || undefined
   }
+  return t
+}
+
+/** Caractéristiques : celles qui trahissent le sourcing sont retirées. */
+export function corporateFeatures(features?: unknown): string[] {
+  if (!Array.isArray(features)) return []
+  return features.filter((f): f is string => typeof f === 'string' && !!f.trim() && !SOURCING_RE.test(f))
+}
+
+/** Catégorie brute : masquée si elle nomme le sourcing (« Import Chine », « Catalogue import Chine »). */
+export function corporateCategory(category?: string): string | undefined {
+  const c = (category || '').trim()
+  return c && !SOURCING_RE.test(c) ? c : undefined
 }

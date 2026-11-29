@@ -466,10 +466,19 @@ export default function ScreenProduct() {
                       return <p className="mt-1 text-sm font-semibold text-emerald-700 dark:text-emerald-400">Stock Dakar : {p.stockQuantity ?? 0} unité(s)</p>
                     }
                     const cheapest = (p.shipping.modes || []).filter((m: ShippingMode) => m.from > 0).sort((a: ShippingMode, b: ShippingMode) => a.from - b.from)[0]
+                    const air = (p.shipping.modes || []).find((m: ShippingMode) => m.from > 0 && m.label === 'Aérien standard')
+                    const sea = (p.shipping.modes || []).find((m: ShippingMode) => m.from > 0 && m.label.includes('Maritime'))
                     return (
-                      <button type="button" onClick={() => scrollToSection('emballage')} className="mt-1 text-left text-[12px] font-semibold text-slate-600 underline decoration-dotted underline-offset-2 dark:text-slate-300">
-                        {cheapest ? `+ transport dès ${formatFcfa(cheapest.from)}/pc (${cheapest.label}, ${cheapest.days})` : 'Transport calculé au panier selon le poids et le mode choisi'}
-                      </button>
+                      <>
+                        {air && currentUnit > 0 && (
+                          <p className="mt-1 text-[13px] font-bold text-emerald-700 dark:text-emerald-400">
+                            ≈ {formatFcfa(currentUnit + air.from)} livré à Dakar (aérien, {air.days}){sea && sea.from < air.from ? ' — maritime moins cher' : ''}
+                          </p>
+                        )}
+                        <button type="button" onClick={() => scrollToSection('emballage')} className="mt-1 text-left text-[12px] font-semibold text-slate-600 underline decoration-dotted underline-offset-2 dark:text-slate-300">
+                          {cheapest ? `+ transport dès ${formatFcfa(cheapest.from)}/pc (${cheapest.label}, ${cheapest.days})` : 'Transport calculé au panier selon le poids et le mode choisi'}
+                        </button>
+                      </>
                     )
                   })()}
 

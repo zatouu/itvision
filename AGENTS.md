@@ -145,9 +145,17 @@ relevé (CNY sur 1688, USD/EUR/FCFA… sur AliExpress/Alibaba) est converti en �
   transport compris, marché × (1 − `marketUnitDiscountPercent`, Admin → Tarifs, 10 % par défaut) ; prix
   public et marge sont recalculés (`src/lib/market/market-anchor.ts`, appelé par `/api/products`).
   Il prime aussi sur les relevés d'une grille usine à la réimport. Transport de référence du calcul :
-  aérien 15 j ; la marge produit ne dépend pas du transport choisi (refacturé à part). Le corporate
-  affiche **les mêmes prix que DDM** (`corporatePrices`, `corporate-catalog.ts`) : unitaire hors transport
-  (le prix attractif, sans estimation livrée), et le `b2bPrice` seulement s'il est plus bas que le prix livré calé marché (tarif volume sur devis) — aucun canal moins cher que l'autre, donc pas de contournement.
+  aérien 15 j ; la marge produit ne dépend pas du transport choisi (refacturé à part). La fiche DDM
+  affiche en plus le total « ≈ livré à Dakar (aérien) — maritime moins cher ».
+- **Corporate = produit + prix de vente corporate, jamais de sourcing** : la vitrine et l'API
+  (`corporateSalePrice`, `market-anchor.ts`) affichent un prix unique qui ne descend jamais sous le
+  prix DDM livré à Dakar (les `b2bPrice` calculés hors transport à l'import ne cassent rien) ; la
+  négociation propre reste l'affaire des devis. Taglines, descriptions, caractéristiques et catégories
+  sont expurgées de toute mention du sourcing (`corporateTagline/Description/Features/Category`,
+  `corporate-catalog.ts` : plateformes 1688/Taobao/AliExpress/Alibaba, « sourcé », « Import Chine »…).
+- **Lot minimum des petits imports** (`importMinOrderQty`, `catalog-import.ts`) : prix < 3 000 F →
+  10 pièces, < 10 000 F → 5 pièces — la vente d'une seule pièce ne vaut pas l'effort logistique ;
+  le MOQ fournisseur prime. Appliqué à la création (smart-import, agents).
 - **Marge à l'unité** (`importUnitMarginFloor` dans `src/lib/pricing/constants.ts`) : tout import
   sans relevé de marché garde une marge plancher dégressive — 100 % sous 5 000 F de coût, 75 % sous
   30 000 F, 50 % au-delà — pour que la vente d'une seule pièce finance la logistique. Un

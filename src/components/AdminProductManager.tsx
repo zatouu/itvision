@@ -2231,7 +2231,7 @@ export default function AdminProductManager() {
             </div>
             {editing.marketPriceFcfa && editing.marketPriceFcfa > 0 ? (
               <p className="mt-2 text-xs text-amber-800">
-                Prix à l&apos;unité calé à l&apos;enregistrement : le client paiera environ <b>{fcfa(Math.round(editing.marketPriceFcfa * (1 - sourceRef.marketUnitDiscountPercent / 100)))}</b> frais et transport compris (−{sourceRef.marketUnitDiscountPercent} % vs marché, réglable dans Tarifs). Marge et prix public sont recalculés — DDM et corporate affichent ce même prix unitaire.
+                Prix à l&apos;unité calé à l&apos;enregistrement : le client paiera environ <b>{fcfa(Math.round(editing.marketPriceFcfa * (1 - sourceRef.marketUnitDiscountPercent / 100)))}</b> frais et transport compris (−{sourceRef.marketUnitDiscountPercent} % vs marché, réglable dans Tarifs). Marge et prix public sont recalculés. Le prix de vente corporate ne descendra jamais sous ce montant livré.
                 {editing.marketPriceUpdatedAt && <> Relevé du {new Date(editing.marketPriceUpdatedAt).toLocaleDateString('fr-FR')}.</>}
               </p>
             ) : (

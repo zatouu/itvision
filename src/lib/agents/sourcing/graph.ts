@@ -26,7 +26,7 @@ import {
 import { toChineseQuery, toEnglishQuery } from './query-translate'
 import { sourceCurrencyRate, minSourcePrice, DEFAULT_SERVICE_FEE_RATE, DEFAULT_INSURANCE_RATE } from '@/lib/pricing/constants'
 import { localizeProductImages } from './localize-images'
-import { canonicalSource, estimateWeightKg, findImportedProduct, importPricing, translateTitleFr } from '@/lib/market/catalog-import'
+import { canonicalSource, estimateWeightKg, findImportedProduct, importMinOrderQty, importPricing, translateTitleFr } from '@/lib/market/catalog-import'
 import { readSharedPricing } from '@/lib/pricing/shared-settings'
 
 const PLATFORM_LABEL: Record<SourcePlatform, string> = {
@@ -377,6 +377,7 @@ async function importDrafts(state: typeof SourcingState.State) {
       gallery: images.gallery,
       features: (p.features || []).slice(0, 8),
       requiresQuote: !item.suggestedPrice,
+      minOrderQty: item.suggestedPrice > 0 ? importMinOrderQty(item.suggestedPrice, typeof p.moq === 'number' ? p.moq : undefined) : 1,
       stockStatus: 'preorder',
       stockQuantity: 50,
       leadTimeDays: 15,
