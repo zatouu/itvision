@@ -112,12 +112,11 @@ export function corporateCatalogFilter(params: CorporateCatalogParams = {}): Rec
 /**
  * Prix affichés au corporate — exactement ceux de DDM, pour qu'aucun canal ne soit moins cher que l'autre :
  * - `unitPrice` : prix catalogue à l'unité, hors transport import (le prix attractif, identique sur DDM) ;
- * - `deliveredPrice` : avec une référence marché (fiche admin), le total estimé livré à Dakar en aérien
- *   15 j = marché × (1 − `unitDiscount`, Admin → Tarifs) — c'est sur lui que la marge est calée ;
- * - `volumePrice` : tarif entreprise (`b2bPrice`, volume sur devis avec installation), seulement s'il
- *   est plus bas que le prix unitaire livré.
+ * - `volumePrice` : tarif entreprise (`b2bPrice`, volume sur devis avec installation), seulement s'il est
+ *   plus bas que le prix unitaire livré — avec une référence marché (fiche admin), marché × (1 − `unitDiscount`),
+ *   le total livré en aérien 15 j sur lequel la marge est calée.
  */
-export function corporatePrices(doc: object, unitDiscount: number): { unitPrice?: number; deliveredPrice?: number; volumePrice?: number } {
+export function corporatePrices(doc: object, unitDiscount: number): { unitPrice?: number; volumePrice?: number } {
   const { price, b2bPrice, marketPriceFcfa } = doc as { price?: unknown; b2bPrice?: unknown; marketPriceFcfa?: unknown }
   const delivered = typeof marketPriceFcfa === 'number' && marketPriceFcfa > 0 ? Math.floor(marketPriceFcfa * (1 - unitDiscount) / 100) * 100 : undefined
   const unit = typeof price === 'number' && price > 0 ? price : undefined
@@ -125,7 +124,6 @@ export function corporatePrices(doc: object, unitDiscount: number): { unitPrice?
   const reference = delivered ?? unit
   return {
     unitPrice: unit ?? b2b,
-    deliveredPrice: unit !== undefined && delivered !== undefined && delivered > unit ? delivered : undefined,
     volumePrice: reference !== undefined && b2b !== undefined && b2b < reference ? b2b : undefined,
   }
 }

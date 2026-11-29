@@ -152,7 +152,7 @@ async function fetchProducts(): Promise<CorporateProduct[]> {
         const stockStatus: StockStatus =
           doc.stockStatus === 'in_stock' || doc.stockStatus === 'out_of_stock' ? doc.stockStatus : 'preorder'
         const stockQuantity: number = typeof doc.stockQuantity === 'number' ? doc.stockQuantity : 0
-        const { unitPrice: priceAmount, deliveredPrice: deliveredPriceAmount, volumePrice: volumePriceAmount } = corporatePrices(doc, unitDiscount)
+        const { unitPrice: priceAmount, volumePrice: volumePriceAmount } = corporatePrices(doc, unitDiscount)
         const features: string[] = Array.isArray(doc.features)
           ? doc.features.filter(Boolean).slice(0, 4)
           : []
@@ -164,7 +164,6 @@ async function fetchProducts(): Promise<CorporateProduct[]> {
           image: doc.image || undefined,
           priceAmount,
           volumePriceAmount,
-          deliveredPriceAmount,
           currency: doc.currency || 'FCFA',
           features,
           stockStatus,

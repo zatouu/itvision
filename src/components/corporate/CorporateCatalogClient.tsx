@@ -22,7 +22,6 @@ interface CorporateProduct {
   image?: string
   priceAmount?: number
   volumePriceAmount?: number
-  deliveredPriceAmount?: number
   currency: string
   features: string[]
   stockStatus: StockStatus
@@ -512,11 +511,6 @@ function ProductCard({ product, onOrder }: { product: CorporateProduct; onOrder:
                   {Math.round(product.priceAmount).toLocaleString('fr-FR')} <span className="text-[10px] font-semibold">{product.currency}</span>
                   <span className="ml-1 text-[10px] font-semibold text-gray-400">/ unité</span>
                 </div>
-                {product.deliveredPriceAmount !== undefined && (
-                  <div className="text-[10px] font-semibold text-gray-500 dark:text-gray-400">
-                    ≈ {Math.round(product.deliveredPriceAmount).toLocaleString('fr-FR')} {product.currency} livré Dakar (aérien 15 j)
-                  </div>
-                )}
                 {product.volumePriceAmount !== undefined && (
                   <div className="text-[10px] font-semibold text-gray-500 dark:text-gray-400">
                     Entreprise en volume : {Math.round(product.volumePriceAmount).toLocaleString('fr-FR')} {product.currency}
