@@ -14,6 +14,7 @@ async function extractOffer(context, url) {
   const page = await context.newPage();
   try {
     await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    if (!(await waitOutCaptcha(page))) return { url, ok: false, error: 'captcha non résolu' };
     await sleep(3000);
     // Injection idempotente (garde interne au script), puis extraction complète
     await page.evaluate(source);
@@ -34,6 +35,7 @@ async function shopOfferLinksOnPage(context, url) {
   const page = await context.newPage();
   try {
     await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    if (!(await waitOutCaptcha(page))) return [];
     await sleep(3500);
     // scroll pour déclencher le lazy-load
     for (let i = 0; i < 4; i++) { await page.mouse.wheel(0, 1200).catch(() => {}); await sleep(700); }
@@ -45,6 +47,18 @@ async function shopOfferLinksOnPage(context, url) {
     }
     return Array.from(all);
   } catch { return []; } finally { await page.close().catch(() => {}); }
+}
+
+/** CAPTCHA intermittent de 1688 : attend que l'utilisateur glisse le curseur dans le Chrome debug. */
+async function waitOutCaptcha(page) {
+  for (let i = 0; i < 72; i++) {
+    const title = await page.title().catch(() => '');
+    if (!/CAPTCHA|punish|_____tmd_____/i.test(title)) return true;
+    if (i === 0) console.log('   ⚠ CAPTCHA — glisse le curseur dans le Chrome debug, reprise automatique (5 min max)…');
+    await sleep(5000);
+  }
+  console.log('   ✗ CAPTCHA non résolu en 5 minutes');
+  return false;
 }
 
 /** Parcours récursif des shadow roots : les listes boutique sont en web components. */
@@ -76,6 +90,7 @@ async function searchOffers(context, keywords, pages) {
     try {
       const url = 'https://s.1688.com/selloffer/offer_search.htm?keywords=' + encodeURIComponent(keywords) + '&beginPage=' + pg;
       await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
+      if (!(await waitOutCaptcha(page))) continue;
       await sleep(3500);
       for (let i = 0; i < 4; i++) { await page.mouse.wheel(0, 1200).catch(() => {}); await sleep(700); }
       for (const frame of page.frames()) {
