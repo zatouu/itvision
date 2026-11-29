@@ -51,6 +51,9 @@ type Product = {
   tags?: string[]
   price?: number
   b2bPrice?: number
+  marketPriceFcfa?: number
+  marketPriceSource?: string
+  marketPriceUpdatedAt?: string
   baseCost?: number
   marginRate?: number
   currency?: string
@@ -173,7 +176,7 @@ const CURRENCY_LABELS: Record<string, string> = {
   MAD: 'Dirham (MAD)', GBP: '£ Livre (GBP)', AED: 'Dirham EAU (AED)', SAR: 'Riyal (SAR)',
 }
 
-type SourcePricingRef = { rates: Record<string, number>; inlandTransportCny: number; b2bDiscountPercent: number }
+type SourcePricingRef = { rates: Record<string, number>; inlandTransportCny: number; b2bDiscountPercent: number; marketUnitDiscountPercent: number }
 
 const round2 = (n: number) => Math.round(n * 100) / 100
 
@@ -561,6 +564,7 @@ export default function AdminProductManager() {
     rates: { ...SOURCE_CURRENCY_RATES },
     inlandTransportCny: CHINA_INLAND_TRANSPORT_CNY,
     b2bDiscountPercent: 15,
+    marketUnitDiscountPercent: 10,
   })
   const [duplicatingId, setDuplicatingId] = useState<string | null>(null)
   useEffect(() => {
@@ -573,6 +577,7 @@ export default function AdminProductManager() {
           rates: { ...prev.rates, ...(data.sourceCurrencyRates || {}) },
           inlandTransportCny: typeof data.inlandTransportCny === 'number' ? data.inlandTransportCny : prev.inlandTransportCny,
           b2bDiscountPercent: typeof data.defaults?.defaultB2BDiscountPercent === 'number' ? data.defaults.defaultB2BDiscountPercent : prev.b2bDiscountPercent,
+          marketUnitDiscountPercent: typeof data.defaults?.marketUnitDiscountPercent === 'number' ? data.defaults.marketUnitDiscountPercent : prev.marketUnitDiscountPercent,
         }))
       })
       .catch(() => {})
@@ -2200,6 +2205,38 @@ export default function AdminProductManager() {
           <div className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-emerald-700">
             <Package className="h-4 w-4" />
             Tarification & marges
+          </div>
+          <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50/60 p-3">
+            <div className="grid grid-cols-1 gap-3 text-sm text-gray-700 sm:grid-cols-2">
+              <label className="space-y-1">
+                <span className="font-medium">Prix de référence marché Sénégal (FCFA, à l&apos;unité)</span>
+                <NumInput
+                  className={inputClass}
+                  min="0"
+                  placeholder="ex. 85000"
+                  value={editing.marketPriceFcfa}
+                  onChange={v => setEditing({ ...editing, marketPriceFcfa: v })}
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="font-medium">Source du relevé</span>
+                <input
+                  className={inputClass}
+                  maxLength={200}
+                  placeholder="ex. vente IT Vision, boutique Sandaga, jumia.sn"
+                  value={editing.marketPriceSource || ''}
+                  onChange={e => setEditing({ ...editing, marketPriceSource: e.target.value })}
+                />
+              </label>
+            </div>
+            {editing.marketPriceFcfa && editing.marketPriceFcfa > 0 ? (
+              <p className="mt-2 text-xs text-amber-800">
+                Prix à l&apos;unité calé à l&apos;enregistrement : le client paiera environ <b>{fcfa(Math.round(editing.marketPriceFcfa * (1 - sourceRef.marketUnitDiscountPercent / 100)))}</b> frais et transport compris (−{sourceRef.marketUnitDiscountPercent} % vs marché, réglable dans Tarifs). Marge et prix public sont recalculés — DDM et corporate affichent ce même prix unitaire.
+                {editing.marketPriceUpdatedAt && <> Relevé du {new Date(editing.marketPriceUpdatedAt).toLocaleDateString('fr-FR')}.</>}
+              </p>
+            ) : (
+              <p className="mt-2 text-xs text-gray-500">Sans référence, le prix suit la marge ci-dessous. Renseignez-la pour les produits vendus aussi en corporate : DDM à l&apos;unité ne passera jamais sous le marché.</p>
+            )}
           </div>
           <div className="mt-4 grid grid-cols-1 gap-4 text-sm text-gray-700 sm:grid-cols-3">
             <label className="space-y-1">

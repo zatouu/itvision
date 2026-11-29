@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict'
 import { ddmMinOrderQty, roundUpToLot } from '../src/lib/market/supplier-pricelists/min-order'
 import { marketPricing, paidPerUnit, unitForPaid } from '../src/lib/market/supplier-pricelists/pricing-rules'
+import { feeSettings, marketAnchoredPrice } from '../src/lib/market/market-anchor'
+import { corporatePrices } from '../src/lib/market/corporate-catalog'
+import { BASE_SHIPPING_RATES } from '../src/lib/logistics'
+import { DEFAULT_PRICING_SETTINGS } from '../src/lib/pricing/settings'
+import type { SharedPricingConfig } from '../src/lib/pricing/shared-settings'
 
 assert.equal(roundUpToLot(1), 1)
 assert.equal(roundUpToLot(7), 8)
@@ -77,4 +82,31 @@ const low = marketPricing({ refs: [{ costFcfa: 4_250, marketFcfa: 15_000, shippi
 assert.ok(low.tiers.length >= 2, 'produit bon marche : echelle de paliers conservee')
 const lowDeep = low.tiers.at(-1)!
 assert.ok(paidPerUnit(4_250 * (1 + lowDeep.marginRate / 100), lowDeep.minQty, fees, 1_700) < 15_000 * 0.7, 'produit bon marche : profondeur -30 % ou plus conservee')
+// Prix de reference marche (fiche admin) : a l'unite, le client paie marche x (1 - remise), frais et transport compris
+const anchorConfig = (discount: number) => ({
+  defaults: { ...DEFAULT_PRICING_SETTINGS, marketUnitDiscountPercent: discount },
+  sourceCurrencyRates: { CNY: 85 },
+  shippingRates: BASE_SHIPPING_RATES,
+}) as unknown as SharedPricingConfig
+const lock = { marketPriceFcfa: 85_000, price1688: 99, exchangeRate: 85, weightKg: 2.5, stockStatus: 'preorder' as const, sourcing: { platform: '1688' } }
+for (const discount of [10, 5]) {
+  const config = anchorConfig(discount)
+  const a = marketAnchoredPrice(lock, config)!
+  assert.equal(a.competitiveness, 'ok')
+  assert.equal(a.targetPaidFcfa, Math.round(85_000 * (1 - discount / 100)))
+  near(paidPerUnit(99 * 85 * (1 + a.marginRate! / 100), 1, feeSettings(config), a.shippingFcfa), a.targetPaidFcfa)
+  assert.ok(a.price + a.shippingFcfa <= a.targetPaidFcfa, 'prix public + transport sous la cible')
+}
+assert.equal(marketAnchoredPrice({ ...lock, marketPriceFcfa: 0 }, anchorConfig(10)), null)
+// Stock local sans cout : le prix public est la cible, arrondi a la centaine inferieure
+assert.equal(marketAnchoredPrice({ marketPriceFcfa: 12_345, stockStatus: 'in_stock' }, anchorConfig(10))!.price, 11_100)
+// Marche trop bas pour le cout : marge plancher 15 %, signale
+const tight = marketAnchoredPrice({ ...lock, marketPriceFcfa: 9_000 }, anchorConfig(10))!
+assert.equal(tight.marginRate, 15)
+assert.equal(tight.competitiveness, 'marge plancher')
+// Corporate : prix unitaire = prix paye tout compris cale marche (jamais le prix catalogue hors transport) ;
+// le tarif entreprise n'apparait que s'il est plus bas (volume, sur devis)
+assert.deepEqual(corporatePrices({ price: 48_400, marketPriceFcfa: 85_000, b2bPrice: 70_000 }, 0.1), { unitPrice: 76_500, volumePrice: 70_000 })
+assert.deepEqual(corporatePrices({ price: 48_400, marketPriceFcfa: 85_000, b2bPrice: 80_000 }, 0.1), { unitPrice: 76_500, volumePrice: undefined })
+assert.deepEqual(corporatePrices({ price: 20_000 }, 0.1), { unitPrice: 20_000, volumePrice: undefined })
 console.log('Lot minimum et prix fournisseurs : assertions OK')

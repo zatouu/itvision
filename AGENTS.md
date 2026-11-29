@@ -140,6 +140,13 @@ relevé (CNY sur 1688, USD/EUR/FCFA… sur AliExpress/Alibaba) est converti en �
 (`src/lib/market/catalog-import.ts`) ; le prix d'origine est tracé dans
 `sourcing.sourcePrice` / `sourcing.sourceCurrency` / `sourcing.inlandTransportCny`.
 
+- **Prix de référence marché Sénégal** (`Product.marketPriceFcfa` + source, fiche admin → Tarification) :
+  dès qu'il est renseigné, le prix à l'unité est calé dessus à l'enregistrement — le client paie, frais et
+  transport compris, marché × (1 − `marketUnitDiscountPercent`, Admin → Tarifs, 10 % par défaut) ; prix
+  public et marge sont recalculés (`src/lib/market/market-anchor.ts`, appelé par `/api/products`).
+  Il prime aussi sur les relevés d'une grille usine à la réimport. Le corporate affiche ce prix unitaire
+  **tout compris** (`corporatePrices`, `corporate-catalog.ts`) et le `b2bPrice` seulement s'il est plus
+  bas (tarif volume sur devis) : DDM à l'unité n'est jamais un contournement des devis corporate.
 - **Marge à l'unité** (`importUnitMarginFloor` dans `src/lib/pricing/constants.ts`) : tout import
   sans relevé de marché garde une marge plancher dégressive — 100 % sous 5 000 F de coût, 75 % sous
   30 000 F, 50 % au-delà — pour que la vente d'une seule pièce finance la logistique. Un

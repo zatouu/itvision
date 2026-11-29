@@ -28,6 +28,8 @@ export interface PricingDefaults {
   serviceFeeTiers: ServiceFeeTierSetting[]
   /** Transport intérieur Chine (fournisseur → entrepôt), en ¥ ajoutés au prix source */
   inlandTransportCny?: number
+  /** Remise du prix unitaire vs le prix de référence du marché sénégalais (%) */
+  marketUnitDiscountPercent?: number
 }
 
 export const DEFAULT_SERVICE_FEE_TIERS: ServiceFeeTierSetting[] = [
@@ -44,7 +46,8 @@ const DEFAULTS: PricingDefaults = {
   defaultInsuranceRate: 2.5,
   defaultB2BDiscountPercent: 15,
   serviceFeeTiers: DEFAULT_SERVICE_FEE_TIERS,
-  inlandTransportCny: CHINA_INLAND_TRANSPORT_CNY
+  inlandTransportCny: CHINA_INLAND_TRANSPORT_CNY,
+  marketUnitDiscountPercent: 10
 }
 
 export { DEFAULTS as DEFAULT_PRICING_SETTINGS }
@@ -131,7 +134,10 @@ function sanitizePricingDefaults(raw: unknown): PricingDefaults {
     serviceFeeTiers: normalizeServiceFeeTiers(source.serviceFeeTiers, resolvedDefaultServiceFeeRate),
     inlandTransportCny: Number.isFinite(Number(source.inlandTransportCny)) && Number(source.inlandTransportCny) >= 0 && Number(source.inlandTransportCny) <= 200
       ? Number(source.inlandTransportCny)
-      : DEFAULTS.inlandTransportCny
+      : DEFAULTS.inlandTransportCny,
+    marketUnitDiscountPercent: Number.isFinite(Number(source.marketUnitDiscountPercent)) && Number(source.marketUnitDiscountPercent) >= 0 && Number(source.marketUnitDiscountPercent) <= 30
+      ? Number(source.marketUnitDiscountPercent)
+      : DEFAULTS.marketUnitDiscountPercent
   }
 }
 

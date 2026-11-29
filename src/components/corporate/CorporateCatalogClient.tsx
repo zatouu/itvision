@@ -21,6 +21,7 @@ interface CorporateProduct {
   description: string
   image?: string
   priceAmount?: number
+  volumePriceAmount?: number
   currency: string
   features: string[]
   stockStatus: StockStatus
@@ -505,9 +506,17 @@ function ProductCard({ product, onOrder }: { product: CorporateProduct; onOrder:
         <div className="mt-auto pt-3 flex items-center gap-2">
           <div className="flex-1">
             {product.priceAmount !== undefined ? (
-              <div className="text-sm font-extrabold text-green-600 dark:text-green-400">
-                {Math.round(product.priceAmount).toLocaleString('fr-FR')} <span className="text-[10px] font-semibold">{product.currency}</span>
-              </div>
+              <>
+                <div className="text-sm font-extrabold text-green-600 dark:text-green-400">
+                  {Math.round(product.priceAmount).toLocaleString('fr-FR')} <span className="text-[10px] font-semibold">{product.currency}</span>
+                  <span className="ml-1 text-[10px] font-semibold text-gray-400">/ unité</span>
+                </div>
+                {product.volumePriceAmount !== undefined && (
+                  <div className="text-[10px] font-semibold text-gray-500 dark:text-gray-400">
+                    Entreprise en volume : {Math.round(product.volumePriceAmount).toLocaleString('fr-FR')} {product.currency}
+                  </div>
+                )}
+              </>
             ) : (
               <div className="text-xs font-semibold text-gray-400">Prix sur devis</div>
             )}

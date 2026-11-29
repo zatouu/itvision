@@ -9,6 +9,7 @@ export const pricingDefaultsUpdateSchema = z.object({
   defaultInsuranceRate: pricingPercentageSchema.optional(),
   defaultB2BDiscountPercent: z.number().finite().min(1).max(50).optional(),
   inlandTransportCny: z.number().finite().min(0).max(200).optional(),
+  marketUnitDiscountPercent: z.number().finite().min(0).max(30).optional(),
   serviceFeeTiers: z.array(z.object({
     minAmount: z.number().finite().int().min(0),
     maxAmount: z.number().finite().int().min(0).optional(),

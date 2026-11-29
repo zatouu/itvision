@@ -5,7 +5,8 @@ import { connectDB } from '@/lib/db'
 import ProductValidated from '@/lib/models/Product'
 import CorporateProductDetailClient from '@/components/corporate/CorporateProductDetailClient'
 import type { ProductDetailData } from '@/components/corporate/CorporateProductDetailClient'
-import { corporateCatalogFilter } from '@/lib/market/corporate-catalog'
+import { corporateCatalogFilter, corporatePrices } from '@/lib/market/corporate-catalog'
+import { readMarketUnitDiscount } from '@/lib/market/market-anchor'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -19,7 +20,7 @@ const getProduct = cache(async (id: string) => {
   try {
     await connectDB()
     const doc = await ProductValidated.findOne({ _id: id, ...corporateCatalogFilter() })
-      .select('name category description tagline image price b2bPrice currency features stockStatus stockQuantity brand weight dimensions model warranty leadTimeDays')
+      .select('name category description tagline image price b2bPrice marketPriceFcfa currency features stockStatus stockQuantity brand weight dimensions model warranty leadTimeDays')
       .lean() as any
     return doc ?? null
   } catch {
@@ -55,12 +56,8 @@ export default async function CorporateProductDetailPage({ params }: { params: P
 
   const stockStatus: string = doc.stockStatus || 'preorder'
   const stockQuantity: number = typeof doc.stockQuantity === 'number' ? doc.stockQuantity : 0
-  const priceAmount: number | undefined =
-    typeof doc.b2bPrice === 'number' && doc.b2bPrice > 0
-      ? doc.b2bPrice
-      : typeof doc.price === 'number' && doc.price > 0
-        ? doc.price
-        : undefined
+  const unitDiscount = await readMarketUnitDiscount()
+  const { unitPrice: priceAmount, volumePrice: volumePriceAmount } = corporatePrices(doc, unitDiscount)
 
   const inStock = stockStatus === 'in_stock'
   const outOfStock = stockStatus === 'out_of_stock'
@@ -81,6 +78,7 @@ export default async function CorporateProductDetailPage({ params }: { params: P
     stockQuantity,
     stockLabel,
     priceAmount,
+    volumePriceAmount,
     currency: doc.currency || 'FCFA',
     brand: doc.brand || undefined,
     weight: doc.weight ? String(doc.weight) : undefined,

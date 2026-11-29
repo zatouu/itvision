@@ -1,7 +1,8 @@
 import { connectDB } from '@/lib/db'
 import ProductValidated from '@/lib/models/Product'
 import CorporateCatalogClient from '@/components/corporate/CorporateCatalogClient'
-import { corporateCatalogFilter } from '@/lib/market/corporate-catalog'
+import { corporateCatalogFilter, corporatePrices } from '@/lib/market/corporate-catalog'
+import { readMarketUnitDiscount } from '@/lib/market/market-anchor'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -135,10 +136,11 @@ function stockLabel(status: StockStatus, qty: number, leadTimeDays?: number): st
 async function fetchProducts(): Promise<CorporateProduct[]> {
   try {
     await connectDB()
+    const unitDiscount = await readMarketUnitDiscount()
     // ⚠️ Produits IT Vision uniquement (jamais un vendeur tiers) — règle partagée
     // avec /api/corporate/products : src/lib/market/corporate-catalog.ts
     const docs = await ProductValidated.find(corporateCatalogFilter())
-      .select('name category description tagline image price b2bPrice currency features stockStatus stockQuantity leadTimeDays isFeatured corporateVisible channels')
+      .select('name category description tagline image price b2bPrice marketPriceFcfa currency features stockStatus stockQuantity leadTimeDays isFeatured corporateVisible channels')
       .sort({ isFeatured: -1, corporateVisible: -1, category: 1, name: 1 })
       .limit(80)
       .lean()
@@ -150,12 +152,7 @@ async function fetchProducts(): Promise<CorporateProduct[]> {
         const stockStatus: StockStatus =
           doc.stockStatus === 'in_stock' || doc.stockStatus === 'out_of_stock' ? doc.stockStatus : 'preorder'
         const stockQuantity: number = typeof doc.stockQuantity === 'number' ? doc.stockQuantity : 0
-        const priceAmount: number | undefined =
-          typeof doc.b2bPrice === 'number' && doc.b2bPrice > 0
-            ? doc.b2bPrice
-            : typeof doc.price === 'number' && doc.price > 0
-              ? doc.price
-              : undefined
+        const { unitPrice: priceAmount, volumePrice: volumePriceAmount } = corporatePrices(doc, unitDiscount)
         const features: string[] = Array.isArray(doc.features)
           ? doc.features.filter(Boolean).slice(0, 4)
           : []
@@ -166,6 +163,7 @@ async function fetchProducts(): Promise<CorporateProduct[]> {
           description: stripHtml(doc.description || doc.tagline || ''),
           image: doc.image || undefined,
           priceAmount,
+          volumePriceAmount,
           currency: doc.currency || 'FCFA',
           features,
           stockStatus,

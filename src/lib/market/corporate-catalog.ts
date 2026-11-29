@@ -108,3 +108,18 @@ export function corporateCatalogFilter(params: CorporateCatalogParams = {}): Rec
 
   return { isPublished: { $ne: false }, $and: and }
 }
+
+/**
+ * Prix affichés au corporate. Avec une référence marché (fiche admin), le prix à l'unité est le prix
+ * payé tout compris sur DDM — marché × (1 − `unitDiscount`, Admin → Tarifs), jamais le prix catalogue
+ * hors transport : un client entreprise ne gagne rien à contourner IT Vision en achetant à l'unité sur
+ * DDM. Sans référence : le prix catalogue. Le tarif entreprise (`b2bPrice`) n'est montré que s'il est
+ * plus bas : c'est le prix en volume, sur devis avec installation.
+ */
+export function corporatePrices(doc: object, unitDiscount: number): { unitPrice?: number; volumePrice?: number } {
+  const { price, b2bPrice, marketPriceFcfa } = doc as { price?: unknown; b2bPrice?: unknown; marketPriceFcfa?: unknown }
+  const anchored = typeof marketPriceFcfa === 'number' && marketPriceFcfa > 0 ? Math.floor(marketPriceFcfa * (1 - unitDiscount) / 100) * 100 : undefined
+  const unit = anchored ?? (typeof price === 'number' && price > 0 ? price : undefined)
+  const b2b = typeof b2bPrice === 'number' && b2bPrice > 0 ? b2bPrice : undefined
+  return { unitPrice: unit ?? b2b, volumePrice: unit !== undefined && b2b !== undefined && b2b < unit ? b2b : undefined }
+}

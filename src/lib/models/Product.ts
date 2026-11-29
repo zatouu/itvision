@@ -40,6 +40,9 @@ export interface IProduct extends Document {
   tags?: string[]
   price?: number
   b2bPrice?: number                    // Prix entreprise en FCFA (séparé du prix marketplace)
+  marketPriceFcfa?: number             // Prix de référence du marché sénégalais (unité, livré) — ancre le prix unitaire
+  marketPriceSource?: string           // Où le relevé a été fait (boutique, vente IT Vision…)
+  marketPriceUpdatedAt?: Date
   baseCost?: number                    // Coût fournisseur en FCFA
   marginRate?: number                  // Marge commerciale (0% par défaut, ajustable manuellement)
   currency?: string
@@ -143,6 +146,9 @@ const ProductSchema = new Schema<IProduct>({
   tags: { type: [String], default: [], index: true },
   price: { type: Number },
   b2bPrice: { type: Number },  // Prix entreprise (défini depuis les devis)
+  marketPriceFcfa: { type: Number, min: 0 },
+  marketPriceSource: { type: String, maxlength: 200 },
+  marketPriceUpdatedAt: { type: Date },
   baseCost: { type: Number },
   marginRate: { type: Number, default: 0 },  // Marge commerciale par défaut à 0%
   currency: { type: String, default: 'FCFA', enum: ['FCFA', 'EUR', 'USD', 'CNY'] },

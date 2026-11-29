@@ -14,7 +14,8 @@ import Product from '@/lib/models/Product'
 import { readSharedPricing, type SharedPricingConfig } from '@/lib/pricing/shared-settings'
 import { importPricing } from '@/lib/market/catalog-import'
 import { ddmMinOrderQty, type MinOrderResult } from './min-order'
-import { DDM_PRICING_RULES, marketPricing, paidPerUnit, type FeeSettings, type MarketPricingResult } from './pricing-rules'
+import { DDM_PRICING_RULES, marketPricing, paidPerUnit, type MarketPricingResult } from './pricing-rules'
+import { feeSettings, marketUnitDiscount, shippingPerUnit } from '../market-anchor'
 import type { SupplierFamily, SupplierPricelist } from './types'
 
 const PLATFORM = 'factory'
@@ -103,20 +104,6 @@ function buildVariants(f: SupplierFamily, imageBase: string) {
 }
 
 /** Transport par unité pour q unités, d'après les tarifs partagés (estimation : le poids réel fait foi). */
-function shippingPerUnit(config: SharedPricingConfig, weightKg: number, volumeM3: number | undefined, qty: number, seaOnly: boolean) {
-  if (seaOnly && volumeM3) return { mode: 'maritime' as const, perUnitFcfa: Math.round(volumeM3 * config.shippingRates.sea_freight.rate) }
-  const air = config.shippingRates.air_15
-  return { mode: 'aérien' as const, perUnitFcfa: Math.round(Math.max(air.minimumCharge ?? 0, weightKg * qty * air.rate) / qty) }
-}
-
-function feeSettings(config: SharedPricingConfig): FeeSettings {
-  return {
-    insuranceRate: config.defaults.defaultInsuranceRate,
-    serviceFeeTiers: config.defaults.serviceFeeTiers,
-    singleImportServiceFeeRate: config.defaults.singleImportServiceFeeRate,
-  }
-}
-
 type BuiltVariant = ReturnType<typeof buildVariants>[number]
 type Observation = SupplierPricelist['market'][string][number]
 
@@ -163,7 +150,8 @@ function marketRefs(list: SupplierPricelist, f: SupplierFamily, variants: BuiltV
   }
 }
 
-function computeFamily(list: SupplierPricelist, f: SupplierFamily, config: SharedPricingConfig, fallbackMarginRate: number) {
+/** `adminMarketFcfa` : prix de référence saisi dans l'admin sur la fiche — il prime sur les relevés de la grille. */
+function computeFamily(list: SupplierPricelist, f: SupplierFamily, config: SharedPricingConfig, fallbackMarginRate: number, adminMarketFcfa?: number) {
   const rate = config.sourceCurrencyRates.CNY
   const fees = feeSettings(config)
   const variants = buildVariants(f, list.imageBase)
@@ -173,7 +161,11 @@ function computeFamily(list: SupplierPricelist, f: SupplierFamily, config: Share
   const ship = (kg: number, qty: number, seaOnly: boolean) =>
     shippingPerUnit(config, kg, volume * (kg / f.weightKg), qty, seaOnly)
 
-  const { refs, comparableTo } = marketRefs(list, f, variants)
+  const fromGrid = marketRefs(list, f, variants)
+  const { refs, comparableTo } = adminMarketFcfa && adminMarketFcfa > 0
+    ? { comparableTo: undefined, refs: [{ variant: base, obs: [{ variant: base.name, fcfa: adminMarketFcfa, shop: 'Référence admin (fiche produit)', url: '' }], kg: f.weightKg, marketFcfa: adminMarketFcfa }] }
+    : fromGrid
+  const rules = { ...DDM_PRICING_RULES, unitDiscount: marketUnitDiscount(config) }
 
   // Lot minimum ↔ prix : le lot dépend du prix unitaire, le prix du lot (frais, remise, transport) — 2 passes suffisent.
   let unitOf = (cny: number) => Math.round(cny * rate * (1 + Math.max(DDM_PRICING_RULES.minMarginRate, fallbackMarginRate) / 100))
@@ -192,7 +184,7 @@ function computeFamily(list: SupplierPricelist, f: SupplierFamily, config: Share
       maxFactoryMoq: Math.max(...moqs),
       fees,
       fallbackMarginRate,
-    })
+    }, rules)
     if (comparableTo && pricing.source === 'marché') pricing = { ...pricing, source: 'comparable' }
     const margin = pricing.marginRate
     unitOf = (cny: number) => Math.round(cny * rate * (1 + margin / 100))
@@ -304,8 +296,9 @@ async function run(list: SupplierPricelist, mode: { apply: boolean; publish?: bo
   const rows: PricelistRow[] = []
 
   for (const f of list.families) {
-    const { row, fields, externalId, base, priced } = computeFamily(list, f, config, fallbackMarginRate)
+    const externalId = `${list.id}:${f.key}`
     const existing = await Product.findOne({ 'sourcing.platform': PLATFORM, 'sourcing.externalId': externalId })
+    const { row, fields, base, priced } = computeFamily(list, f, config, fallbackMarginRate, existing?.marketPriceFcfa)
     const skip = mode.apply && selected && !selected.has(f.key)
 
     if (existing) {

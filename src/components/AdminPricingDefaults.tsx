@@ -21,6 +21,7 @@ type PricingDefaultsState = {
   defaultInsuranceRate: number
   defaultB2BDiscountPercent: number
   inlandTransportCny: number
+  marketUnitDiscountPercent: number
   serviceFeeTiers: ServiceFeeTierSetting[]
 }
 
@@ -61,6 +62,7 @@ export default function AdminPricingDefaults() {
           defaultInsuranceRate: loaded.defaultInsuranceRate ?? 2.5,
           defaultB2BDiscountPercent: Number(loaded.defaultB2BDiscountPercent) || 15,
           inlandTransportCny: typeof loaded.inlandTransportCny === 'number' ? loaded.inlandTransportCny : 5,
+          marketUnitDiscountPercent: typeof loaded.marketUnitDiscountPercent === 'number' ? loaded.marketUnitDiscountPercent : 10,
           serviceFeeTiers: Array.isArray(loaded.serviceFeeTiers) && loaded.serviceFeeTiers.length > 0
             ? loaded.serviceFeeTiers
             : DEFAULT_TIER_SETTINGS,
@@ -181,6 +183,12 @@ export default function AdminPricingDefaults() {
           <NumInput required min="0" max="200" step="0.5" className="min-h-11 w-full rounded border px-2 py-1 text-base sm:text-sm" value={defaults.inlandTransportCny}
             onChange={v => setDefaults({ ...defaults, inlandTransportCny: v ?? NaN })} />
           <p className="text-[11px] text-gray-500">Fournisseur → entrepôt, ajouté au prix source des imports</p>
+        </label>
+        <label className="space-y-1 text-xs">
+          <div>Remise vs marché sénégalais (%)</div>
+          <NumInput required min="0" max="30" step="0.5" className="min-h-11 w-full rounded border px-2 py-1 text-base sm:text-sm" value={defaults.marketUnitDiscountPercent}
+            onChange={v => setDefaults({ ...defaults, marketUnitDiscountPercent: v ?? NaN })} />
+          <p className="text-[11px] text-gray-500">Prix à l'unité (DDM et corporate) = prix de référence marché − cette remise, transport inclus</p>
         </label>
       </div>
 

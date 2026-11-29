@@ -8,6 +8,8 @@ import { productConfigurationError } from '@/lib/pricing/variants'
 import { PRODUCT_STAFF_ROLES } from '@/lib/api-auth'
 import { expandCategorySlugs } from '@/lib/taxonomy/expand-categories'
 import { invalidateCatalogCache } from '@/lib/catalog-cache'
+import { readSharedPricing } from '@/lib/pricing/shared-settings'
+import { marketAnchoredPrice } from '@/lib/market/market-anchor'
 
 async function requireManagerRole(request: NextRequest) {
   try {
@@ -115,6 +117,18 @@ const syncConditionTags = (
   return deduped
 }
 
+/**
+ * Prix de référence marché défini : prix public et marge sont recalculés (prix unitaire un peu sous le
+ * marché sénégalais, frais et transport compris) — règle commune DDM et corporate, voir market-anchor.ts.
+ */
+async function applyMarketAnchor(payload: Partial<IProduct>, merged: Partial<IProduct>, previousMarket?: number) {
+  if (payload.marketPriceFcfa !== undefined && payload.marketPriceFcfa !== previousMarket) payload.marketPriceUpdatedAt = new Date()
+  const anchor = marketAnchoredPrice(merged, (await readSharedPricing()).config)
+  if (!anchor) return
+  payload.price = anchor.price
+  if (anchor.marginRate !== undefined) payload.marginRate = anchor.marginRate
+}
+
 const buildProductPayload = (payload: any): Partial<IProduct> => {
   const {
     name,
@@ -125,6 +139,8 @@ const buildProductPayload = (payload: any): Partial<IProduct> => {
     tags,
     price,
     b2bPrice,
+    marketPriceFcfa,
+    marketPriceSource,
     baseCost,
     marginRate,
     currency,
@@ -194,6 +210,9 @@ const buildProductPayload = (payload: any): Partial<IProduct> => {
 
   normalized.price = parseNumber(price)
   normalized.b2bPrice = parseNumber(b2bPrice)
+  const market = parseNumber(marketPriceFcfa)
+  normalized.marketPriceFcfa = market === undefined ? undefined : Math.max(0, Math.round(market))
+  if (typeof marketPriceSource === 'string') normalized.marketPriceSource = marketPriceSource.trim().slice(0, 200)
   normalized.baseCost = parseNumber(baseCost)
   normalized.marginRate = parseNumber(marginRate)
   normalized.deliveryDays = parseNumber(deliveryDays)
@@ -406,6 +425,7 @@ export async function POST(request: NextRequest) {
       }, { status: 400 })
     }
 
+    await applyMarketAnchor(payload, payload)
     const created = await Product.create(payload)
     void invalidateCatalogCache()
     return NextResponse.json({ success: true, item: created }, { status: 201 })
@@ -465,6 +485,7 @@ export async function PATCH(request: NextRequest) {
     const incomingTags = (payload as any).tags ?? existingTags
     ;(payload as any).tags = syncConditionTags(incomingTags, finalCondition)
 
+    await applyMarketAnchor(payload, { ...(existing as Partial<IProduct>), ...definedPayload }, (existing as Partial<IProduct>).marketPriceFcfa)
     await Product.updateOne({ _id: id }, { $set: payload }, { runValidators: true })
     const updated = await Product.findById(id).lean()
     void invalidateCatalogCache()
