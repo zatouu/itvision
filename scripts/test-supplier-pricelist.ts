@@ -104,9 +104,9 @@ assert.equal(marketAnchoredPrice({ marketPriceFcfa: 12_345, stockStatus: 'in_sto
 const tight = marketAnchoredPrice({ ...lock, marketPriceFcfa: 9_000 }, anchorConfig(10))!
 assert.equal(tight.marginRate, 15)
 assert.equal(tight.competitiveness, 'marge plancher')
-// Corporate : prix unitaire = prix paye tout compris cale marche (jamais le prix catalogue hors transport) ;
-// le tarif entreprise n'apparait que s'il est plus bas (volume, sur devis)
-assert.deepEqual(corporatePrices({ price: 48_400, marketPriceFcfa: 85_000, b2bPrice: 70_000 }, 0.1), { unitPrice: 76_500, volumePrice: 70_000 })
-assert.deepEqual(corporatePrices({ price: 48_400, marketPriceFcfa: 85_000, b2bPrice: 80_000 }, 0.1), { unitPrice: 76_500, volumePrice: undefined })
-assert.deepEqual(corporatePrices({ price: 20_000 }, 0.1), { unitPrice: 20_000, volumePrice: undefined })
+// Corporate = memes prix que DDM : unitaire hors transport (attractif), estimation livree aerien 15 j
+// quand il y a une reference marche ; tarif entreprise seulement s'il est sous le prix livre
+assert.deepEqual(corporatePrices({ price: 48_400, marketPriceFcfa: 85_000, b2bPrice: 70_000 }, 0.1), { unitPrice: 48_400, deliveredPrice: 76_500, volumePrice: 70_000 })
+assert.deepEqual(corporatePrices({ price: 48_400, marketPriceFcfa: 85_000, b2bPrice: 80_000 }, 0.1), { unitPrice: 48_400, deliveredPrice: 76_500, volumePrice: undefined })
+assert.deepEqual(corporatePrices({ price: 20_000 }, 0.1), { unitPrice: 20_000, deliveredPrice: undefined, volumePrice: undefined })
 console.log('Lot minimum et prix fournisseurs : assertions OK')

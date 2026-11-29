@@ -24,6 +24,7 @@ export interface ProductDetailData {
   stockLabel: string
   priceAmount?: number
   volumePriceAmount?: number
+  deliveredPriceAmount?: number
   currency: string
   brand?: string
   weight?: string
@@ -141,6 +142,11 @@ export default function CorporateProductDetailClient({ product }: Props) {
                 <span className="text-sm font-bold text-gray-400">{product.currency} / unité</span>
               )}
             </div>
+            {product.deliveredPriceAmount !== undefined && (
+              <p className="text-sm font-semibold text-gray-500 dark:text-gray-400">
+                Hors transport import — environ <b>{Math.round(product.deliveredPriceAmount).toLocaleString('fr-FR')} {product.currency}</b> livré à Dakar en aérien 15 jours (maritime moins cher).
+              </p>
+            )}
             {product.volumePriceAmount !== undefined && (
               <div className="rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800 dark:border-green-900 dark:bg-green-950/40 dark:text-green-300">
                 Tarif entreprise en volume : <b>{Math.round(product.volumePriceAmount).toLocaleString('fr-FR')} {product.currency}</b> / unité — sur devis, installation et garantie IT Vision incluses.

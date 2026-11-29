@@ -57,7 +57,7 @@ export default async function CorporateProductDetailPage({ params }: { params: P
   const stockStatus: string = doc.stockStatus || 'preorder'
   const stockQuantity: number = typeof doc.stockQuantity === 'number' ? doc.stockQuantity : 0
   const unitDiscount = await readMarketUnitDiscount()
-  const { unitPrice: priceAmount, volumePrice: volumePriceAmount } = corporatePrices(doc, unitDiscount)
+  const { unitPrice: priceAmount, deliveredPrice: deliveredPriceAmount, volumePrice: volumePriceAmount } = corporatePrices(doc, unitDiscount)
 
   const inStock = stockStatus === 'in_stock'
   const outOfStock = stockStatus === 'out_of_stock'
@@ -79,6 +79,7 @@ export default async function CorporateProductDetailPage({ params }: { params: P
     stockLabel,
     priceAmount,
     volumePriceAmount,
+    deliveredPriceAmount,
     currency: doc.currency || 'FCFA',
     brand: doc.brand || undefined,
     weight: doc.weight ? String(doc.weight) : undefined,

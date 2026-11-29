@@ -144,9 +144,11 @@ relevé (CNY sur 1688, USD/EUR/FCFA… sur AliExpress/Alibaba) est converti en �
   dès qu'il est renseigné, le prix à l'unité est calé dessus à l'enregistrement — le client paie, frais et
   transport compris, marché × (1 − `marketUnitDiscountPercent`, Admin → Tarifs, 10 % par défaut) ; prix
   public et marge sont recalculés (`src/lib/market/market-anchor.ts`, appelé par `/api/products`).
-  Il prime aussi sur les relevés d'une grille usine à la réimport. Le corporate affiche ce prix unitaire
-  **tout compris** (`corporatePrices`, `corporate-catalog.ts`) et le `b2bPrice` seulement s'il est plus
-  bas (tarif volume sur devis) : DDM à l'unité n'est jamais un contournement des devis corporate.
+  Il prime aussi sur les relevés d'une grille usine à la réimport. Transport de référence du calcul :
+  aérien 15 j ; la marge produit ne dépend pas du transport choisi (refacturé à part). Le corporate
+  affiche **les mêmes prix que DDM** (`corporatePrices`, `corporate-catalog.ts`) : unitaire hors transport
+  (le prix attractif), estimation livrée Dakar en aérien 15 j, et le `b2bPrice` seulement s'il est plus
+  bas (tarif volume sur devis) — aucun canal moins cher que l'autre, donc pas de contournement.
 - **Marge à l'unité** (`importUnitMarginFloor` dans `src/lib/pricing/constants.ts`) : tout import
   sans relevé de marché garde une marge plancher dégressive — 100 % sous 5 000 F de coût, 75 % sous
   30 000 F, 50 % au-delà — pour que la vente d'une seule pièce finance la logistique. Un

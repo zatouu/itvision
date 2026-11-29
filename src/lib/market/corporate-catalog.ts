@@ -110,16 +110,22 @@ export function corporateCatalogFilter(params: CorporateCatalogParams = {}): Rec
 }
 
 /**
- * Prix affichés au corporate. Avec une référence marché (fiche admin), le prix à l'unité est le prix
- * payé tout compris sur DDM — marché × (1 − `unitDiscount`, Admin → Tarifs), jamais le prix catalogue
- * hors transport : un client entreprise ne gagne rien à contourner IT Vision en achetant à l'unité sur
- * DDM. Sans référence : le prix catalogue. Le tarif entreprise (`b2bPrice`) n'est montré que s'il est
- * plus bas : c'est le prix en volume, sur devis avec installation.
+ * Prix affichés au corporate — exactement ceux de DDM, pour qu'aucun canal ne soit moins cher que l'autre :
+ * - `unitPrice` : prix catalogue à l'unité, hors transport import (le prix attractif, identique sur DDM) ;
+ * - `deliveredPrice` : avec une référence marché (fiche admin), le total estimé livré à Dakar en aérien
+ *   15 j = marché × (1 − `unitDiscount`, Admin → Tarifs) — c'est sur lui que la marge est calée ;
+ * - `volumePrice` : tarif entreprise (`b2bPrice`, volume sur devis avec installation), seulement s'il
+ *   est plus bas que le prix unitaire livré.
  */
-export function corporatePrices(doc: object, unitDiscount: number): { unitPrice?: number; volumePrice?: number } {
+export function corporatePrices(doc: object, unitDiscount: number): { unitPrice?: number; deliveredPrice?: number; volumePrice?: number } {
   const { price, b2bPrice, marketPriceFcfa } = doc as { price?: unknown; b2bPrice?: unknown; marketPriceFcfa?: unknown }
-  const anchored = typeof marketPriceFcfa === 'number' && marketPriceFcfa > 0 ? Math.floor(marketPriceFcfa * (1 - unitDiscount) / 100) * 100 : undefined
-  const unit = anchored ?? (typeof price === 'number' && price > 0 ? price : undefined)
+  const delivered = typeof marketPriceFcfa === 'number' && marketPriceFcfa > 0 ? Math.floor(marketPriceFcfa * (1 - unitDiscount) / 100) * 100 : undefined
+  const unit = typeof price === 'number' && price > 0 ? price : undefined
   const b2b = typeof b2bPrice === 'number' && b2bPrice > 0 ? b2bPrice : undefined
-  return { unitPrice: unit ?? b2b, volumePrice: unit !== undefined && b2b !== undefined && b2b < unit ? b2b : undefined }
+  const reference = delivered ?? unit
+  return {
+    unitPrice: unit ?? b2b,
+    deliveredPrice: unit !== undefined && delivered !== undefined && delivered > unit ? delivered : undefined,
+    volumePrice: reference !== undefined && b2b !== undefined && b2b < reference ? b2b : undefined,
+  }
 }
