@@ -3,10 +3,11 @@ import { runPreventiveVisitsJob } from '@/lib/maintenance/jobs/preventive-visits
 import { runRenewalRemindersJob } from '@/lib/maintenance/jobs/renewal-reminders'
 import { runSLAMonitoringJob } from '@/lib/maintenance/jobs/sla-monitoring'
 import { runCorporateAgentsJob } from '@/lib/maintenance/jobs/corporate-agents'
+import { runSourcingScanJob } from '@/lib/maintenance/jobs/sourcing-scan'
 import { runContractBillingJob } from '@/lib/maintenance/jobs/contract-billing'
 import { getMaintenanceCronStatus } from '@/lib/maintenance/cron-runner'
 
-const VALID_JOBS = ['preventive-visits', 'renewal-reminders', 'sla-monitoring', 'corporate-agents', 'contract-billing']
+const VALID_JOBS = ['preventive-visits', 'renewal-reminders', 'sla-monitoring', 'corporate-agents', 'contract-billing', 'sourcing-scan']
 
 function requireCronSecret(request: NextRequest): boolean {
   const secret = request.headers.get('x-cron-secret') || ''
@@ -76,6 +77,9 @@ export async function POST(request: NextRequest) {
         break
       case 'contract-billing':
         result = await runContractBillingJob()
+        break
+      case 'sourcing-scan':
+        result = await runSourcingScanJob()
         break
     }
 

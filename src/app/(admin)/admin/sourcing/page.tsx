@@ -1,257 +1,200 @@
 'use client'
 
 import { useEffect, useState, useCallback } from 'react'
-import Breadcrumb from '@/components/Breadcrumb'
-import NumInput from '@/components/ui/NumInput'
+import Link from 'next/link'
 import {
-  Search, Loader2, RefreshCw, Globe, CheckCircle, XCircle,
-  AlertTriangle, Clock, PackageOpen, Play,
+  Bot, CheckCircle2, Clock, Globe, Loader2, Play, RefreshCw, Repeat,
+  Search, Trash2, XCircle, PackageSearch, AlertTriangle, PauseCircle,
 } from 'lucide-react'
 
-interface ScanJob {
-  id: string
-  query: string
-  status: 'pending' | 'running' | 'done' | 'failed' | 'waiting_human'
-  attempts: number
-  result?: {
-    found?: number
-    extracted?: number
-    imported?: number
-    skipped?: number
-    blocked?: string | null
-  }
+type Job = {
+  _id: string
+  keywords: string
+  platform: '1688' | 'alibaba'
+  limit: number
+  status: 'queued' | 'running' | 'done' | 'error' | 'waiting_captcha' | 'cancelled'
+  progress: { found: number; scraped: number; ok: number; review: number; rejected: number; failed: number; imported: number; currentLabel?: string }
+  productIds: string[]
   error?: string
+  recurrence?: 'daily' | 'weekly'
   createdAt: string
-  updatedAt: string
 }
 
-const STATUS_META: Record<string, { label: string; cls: string; icon: typeof Clock }> = {
-  pending: { label: 'En file', cls: 'bg-slate-100 text-slate-600', icon: Clock },
-  running: { label: 'En cours', cls: 'bg-blue-100 text-blue-700', icon: Loader2 },
-  done: { label: 'Terminé', cls: 'bg-emerald-100 text-emerald-700', icon: CheckCircle },
-  failed: { label: 'Échoué', cls: 'bg-red-100 text-red-700', icon: XCircle },
-  waiting_human: { label: 'Attente humaine', cls: 'bg-amber-100 text-amber-700', icon: AlertTriangle },
+const STATUS: Record<string, { label: string; color: string; icon: any }> = {
+  queued: { label: 'En file d’attente', color: 'bg-stone-100 text-stone-700', icon: Clock },
+  running: { label: 'Robot en cours…', color: 'bg-blue-100 text-blue-800', icon: Loader2 },
+  waiting_captcha: { label: 'Action requise : vérification dans le navigateur', color: 'bg-amber-100 text-amber-800', icon: AlertTriangle },
+  done: { label: 'Terminé', color: 'bg-emerald-100 text-emerald-800', icon: CheckCircle2 },
+  error: { label: 'Erreur', color: 'bg-red-100 text-red-700', icon: XCircle },
+  cancelled: { label: 'Annulé', color: 'bg-stone-100 text-stone-500', icon: PauseCircle },
 }
 
-export default function AdminSourcingPage() {
-  const [jobs, setJobs] = useState<ScanJob[]>([])
-  const [categories, setCategories] = useState<string[]>([])
-  const [loading, setLoading] = useState(true)
+export default function SourcingAdminPage() {
+  const [jobs, setJobs] = useState<Job[]>([])
+  const [templates, setTemplates] = useState<Job[]>([])
+  const [keywords, setKeywords] = useState('')
+  const [platform, setPlatform] = useState<'alibaba' | '1688'>('alibaba')
+  const [limit, setLimit] = useState(10)
   const [launching, setLaunching] = useState(false)
-  const [formError, setFormError] = useState('')
-  const [query, setQuery] = useState('')
-  const [urls, setUrls] = useState('')
-  const [category, setCategory] = useState('')
-  const [maxItems, setMaxItems] = useState(10)
-  const [groupBuyEligible, setGroupBuyEligible] = useState(true)
+  const [msg, setMsg] = useState<string | null>(null)
 
   const load = useCallback(async () => {
-    try {
-      const res = await fetch('/api/admin/sourcing', { credentials: 'include' })
-      const data = await res.json()
-      if (res.ok) {
-        setJobs(data.jobs || [])
-        setCategories(data.categories || [])
-      }
-    } catch {} finally {
-      setLoading(false)
-    }
+    const res = await fetch('/api/admin/scrape-jobs')
+    if (!res.ok) return
+    const data = await res.json()
+    setJobs(data.jobs || [])
+    setTemplates(data.templates || [])
   }, [])
 
-  useEffect(() => { void load() }, [load])
-
-  // Rafraîchit tant qu'un scan est actif
   useEffect(() => {
-    const active = jobs.some((j) => j.status === 'pending' || j.status === 'running')
-    if (!active) return
-    const t = setInterval(() => void load(), 8000)
+    load()
+    const t = setInterval(load, 15000)
     return () => clearInterval(t)
-  }, [jobs, load])
+  }, [load])
 
-  const launch = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setFormError('')
+  const launch = async (asTemplate?: 'daily' | 'weekly') => {
+    if (!keywords.trim()) return
     setLaunching(true)
-    try {
-      const res = await fetch('/api/admin/sourcing', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({
-          query: query.trim() || undefined,
-          urls: urls.trim() ? urls.split('\n').map((u) => u.trim()).filter(Boolean) : undefined,
-          category: category || undefined,
-          maxItems: maxItems || 1,
-          groupBuyEligible,
-        }),
-      })
-      const data = await res.json()
-      if (!res.ok) {
-        setFormError(data.error || 'Erreur au lancement')
-      } else {
-        setQuery('')
-        setUrls('')
-        await load()
-      }
-    } catch {
-      setFormError('Erreur réseau')
-    } finally {
-      setLaunching(false)
+    setMsg(null)
+    const res = await fetch('/api/admin/scrape-jobs', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ keywords, platform, limit, isTemplate: !!asTemplate, recurrence: asTemplate }),
+    })
+    setLaunching(false)
+    if (res.ok) {
+      setMsg(asTemplate ? 'Scan automatique programmé.' : 'Recherche ajoutée à la file — le robot la traitera dès que le démon tourne.')
+      if (!asTemplate) setKeywords('')
+      load()
+    } else {
+      const d = await res.json().catch(() => ({}))
+      setMsg(d.error || 'Erreur au lancement')
     }
+  }
+
+  const remove = async (id: string) => {
+    await fetch(`/api/admin/scrape-jobs?id=${id}`, { method: 'DELETE' })
+    load()
   }
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-6">
-      <Breadcrumb items={[{ label: 'Admin', href: '/admin' }, { label: 'Veille sourcing 1688' }]} />
-
-      <div className="flex items-center gap-3 mt-4 mb-6">
-        <div className="w-10 h-10 rounded-xl bg-orange-100 flex items-center justify-center">
-          <Globe className="w-5 h-5 text-orange-600" />
-        </div>
-        <div>
-          <h1 className="text-xl font-bold text-slate-900">Veille sourcing</h1>
-          <p className="text-sm text-slate-500">
-            L&apos;agent parcourt 1688, AliExpress et Alibaba comme un acheteur, extrait les offres,
-            convertit le prix source (CNY/USD/EUR…) et crée des brouillons soumis à la modération.
-          </p>
-        </div>
+    <div className="max-w-4xl mx-auto p-4 sm:p-6 space-y-8">
+      <div>
+        <h1 className="text-2xl font-bold text-stone-900 flex items-center gap-2">
+          <PackageSearch className="w-7 h-7 text-emerald-600" /> Sourcing automatisé
+        </h1>
+        <p className="text-stone-600 mt-1 text-sm sm:text-base">
+          Le robot cherche des produits sur Alibaba ou 1688, filtre ceux qui ne conviennent pas au Sénégal
+          (normes électriques, contrefaçons) et prépare des fiches <strong>en brouillon</strong> — rien n'est
+          publié sans ta validation dans le catalogue.
+        </p>
       </div>
 
-      {/* Formulaire de lancement */}
-      <form onSubmit={launch} className="bg-white rounded-2xl border border-slate-200 p-5 mb-8 shadow-sm">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="sm:col-span-2">
-            <label className="block text-xs font-semibold text-slate-500 uppercase mb-1.5">
-              Recherche (mot-clé FR/EN/CN — traduction auto pour 1688)
-            </label>
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-              <input
-                type="text"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="ex : 蓝牙耳机 (écouteurs bluetooth)"
-                className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/30 focus:border-orange-400"
-              />
-            </div>
-          </div>
-          <div className="sm:col-span-2 lg:col-span-4">
-            <label className="block text-xs font-semibold text-slate-500 uppercase mb-1.5">
-              Ou URLs d&apos;offres directes — 1688 / AliExpress / Alibaba (une par ligne, ex : liens de vos contacts)
-            </label>
-            <textarea
-              value={urls}
-              onChange={(e) => setUrls(e.target.value)}
-              placeholder={'https://detail.1688.com/offer/123456789.html\nhttps://www.aliexpress.com/item/1005001234567890.html\nhttps://www.alibaba.com/product-detail/xxx_1600000000000.html'}
-              rows={2}
-              className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-orange-500/30 focus:border-orange-400"
-            />
-          </div>
+      <section className="bg-white rounded-xl border border-stone-200 p-4 sm:p-5 space-y-4">
+        <h2 className="font-semibold text-stone-900 flex items-center gap-2"><Search className="w-5 h-5" /> Que veux-tu sourcer ?</h2>
+        <input
+          type="text"
+          value={keywords}
+          onChange={(e) => setKeywords(e.target.value)}
+          placeholder={platform === 'alibaba' ? 'ex. interrupteur wifi, lampe solaire, caméra surveillance…' : 'ex. 智能锁 (mots-clés chinois requis sur 1688)'}
+          className="w-full border border-stone-300 rounded-lg px-4 py-3 text-base focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+        />
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <label className="block text-xs font-semibold text-slate-500 uppercase mb-1.5">Catégorie catalogue</label>
-            <select
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/30 focus:border-orange-400 bg-white"
-            >
-              <option value="">Import Chine (défaut)</option>
-              {categories.map((c) => (
-                <option key={c} value={c}>{c}</option>
-              ))}
+            <label className="text-sm font-medium text-stone-700 flex items-center gap-1"><Globe className="w-4 h-4" /> Plateforme</label>
+            <select value={platform} onChange={(e) => setPlatform(e.target.value as any)} className="mt-1 w-full border border-stone-300 rounded-lg px-3 py-2.5">
+              <option value="alibaba">Alibaba — en français, prix export</option>
+              <option value="1688">1688 — en chinois, prix usine les plus bas</option>
             </select>
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-500 uppercase mb-1.5">Produits max</label>
-            <NumInput
-              integer
-              emptyValue={0}
-              min={1}
-              max={30}
-              value={maxItems}
-              onChange={(v) => setMaxItems(v == null ? 0 : Math.min(30, Math.max(1, v)))}
-              className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/30 focus:border-orange-400"
-            />
+            <label className="text-sm font-medium text-stone-700">Nombre de produits</label>
+            <select value={limit} onChange={(e) => setLimit(Number(e.target.value))} className="mt-1 w-full border border-stone-300 rounded-lg px-3 py-2.5">
+              {[5, 10, 20, 50].map((n) => <option key={n} value={n}>{n} produits</option>)}
+            </select>
+          </div>
+          <div className="flex items-end">
+            <button onClick={() => launch()} disabled={launching || !keywords.trim()} className="w-full bg-emerald-600 hover:bg-emerald-700 disabled:bg-stone-300 text-white font-semibold rounded-lg px-4 py-2.5 flex items-center justify-center gap-2">
+              {launching ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />} Lancer
+            </button>
           </div>
         </div>
-
-        <div className="flex flex-col sm:flex-row sm:items-center gap-3 mt-4">
-          <label className="flex items-center gap-2 text-sm text-slate-600 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={groupBuyEligible}
-              onChange={(e) => setGroupBuyEligible(e.target.checked)}
-              className="w-4 h-4 rounded border-slate-300 text-orange-600 focus:ring-orange-500"
-            />
-            Éligible achats groupés (min 5 pcs, cible 20)
-          </label>
-          <button
-            type="submit"
-            disabled={launching || (query.trim().length < 2 && urls.trim().length === 0)}
-            className="sm:ml-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-orange-600 text-white text-sm font-semibold hover:bg-orange-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-          >
-            {launching ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />}
-            Lancer la veille
-          </button>
+        <div className="flex flex-wrap gap-2 pt-1">
+          <span className="text-sm text-stone-500 py-1.5">ou programmer :</span>
+          <button onClick={() => launch('daily')} disabled={launching || !keywords.trim()} className="text-sm border border-emerald-600 text-emerald-700 rounded-lg px-3 py-1.5 flex items-center gap-1 disabled:opacity-40"><Repeat className="w-3.5 h-3.5" /> chaque jour</button>
+          <button onClick={() => launch('weekly')} disabled={launching || !keywords.trim()} className="text-sm border border-emerald-600 text-emerald-700 rounded-lg px-3 py-1.5 flex items-center gap-1 disabled:opacity-40"><Repeat className="w-3.5 h-3.5" /> chaque semaine</button>
         </div>
-        {formError && (
-          <p className="mt-3 text-sm text-red-600 flex items-center gap-1.5">
-            <AlertTriangle className="w-4 h-4" /> {formError}
-          </p>
-        )}
-      </form>
+        {msg && <p className="text-sm bg-emerald-50 text-emerald-800 rounded-lg px-3 py-2">{msg}</p>}
+      </section>
 
-      {/* Historique des scans */}
-      <div className="flex items-center justify-between mb-3">
-        <h2 className="text-sm font-semibold text-slate-700 uppercase tracking-wide">Historique des veilles</h2>
-        <button onClick={() => void load()} className="p-2 rounded-lg hover:bg-slate-100 text-slate-500" title="Rafraîchir">
-          <RefreshCw className="w-4 h-4" />
-        </button>
-      </div>
+      <section className="bg-amber-50 border border-amber-200 rounded-xl p-4 sm:p-5">
+        <h2 className="font-semibold text-amber-900 flex items-center gap-2"><Bot className="w-5 h-5" /> Le robot travaille depuis le poste de scraping</h2>
+        <p className="text-sm text-amber-800 mt-1">
+          Les recherches se font avec le navigateur connecté du bureau (les plateformes bloquent les robots distants).
+          Sur ce poste : Chrome lancé en mode debug, puis <code className="bg-amber-100 px-1.5 py-0.5 rounded font-mono text-xs">npm run scrape:daemon</code> —
+          la fenêtre doit rester ouverte. Si une vérification « CAPTCHA » apparaît, glisser le curseur dans ce navigateur : le robot reprend tout seul.
+        </p>
+      </section>
 
-      {loading ? (
-        <div className="flex justify-center py-12"><Loader2 className="w-6 h-6 animate-spin text-slate-400" /></div>
-      ) : jobs.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center">
-          <PackageOpen className="w-10 h-10 text-slate-300 mx-auto mb-3" />
-          <p className="text-slate-500 text-sm">Aucune veille lancée. Le premier scan enrichira le catalogue de brouillons à modérer.</p>
+      {templates.length > 0 && (
+        <section className="bg-white rounded-xl border border-stone-200 p-4 sm:p-5">
+          <h2 className="font-semibold text-stone-900 flex items-center gap-2 mb-3"><Repeat className="w-5 h-5" /> Scans programmés</h2>
+          <ul className="divide-y divide-stone-100">
+            {templates.map((t) => (
+              <li key={t._id} className="py-2.5 flex items-center justify-between gap-3">
+                <div>
+                  <span className="font-medium text-stone-800">{t.keywords}</span>
+                  <span className="text-sm text-stone-500 ml-2">{t.platform} · {t.limit} produits · {t.recurrence === 'daily' ? 'chaque jour' : 'chaque semaine'}</span>
+                </div>
+                <button onClick={() => remove(t._id)} className="text-red-500 hover:text-red-700 p-1" title="Supprimer"><Trash2 className="w-4 h-4" /></button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section className="bg-white rounded-xl border border-stone-200 p-4 sm:p-5">
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="font-semibold text-stone-900">Recherches récentes</h2>
+          <button onClick={load} className="text-stone-500 hover:text-stone-700 p-1" title="Rafraîchir"><RefreshCw className="w-4 h-4" /></button>
         </div>
-      ) : (
-        <div className="space-y-3">
+        {jobs.length === 0 && <p className="text-sm text-stone-500">Aucune recherche pour l'instant — lance la première ci-dessus.</p>}
+        <ul className="space-y-3">
           {jobs.map((j) => {
-            const meta = STATUS_META[j.status] || STATUS_META.pending
-            const Icon = meta.icon
+            const st = STATUS[j.status] || STATUS.queued
+            const Icon = st.icon
             return (
-              <div key={j.id} className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
-                <div className="flex flex-wrap items-center gap-3">
-                  <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${meta.cls}`}>
-                    <Icon className={`w-3.5 h-3.5 ${j.status === 'running' ? 'animate-spin' : ''}`} />
-                    {meta.label}
-                  </span>
-                  <span className="font-medium text-slate-900 text-sm">« {j.query} »</span>
-                  <span className="text-xs text-slate-400 ml-auto">
-                    {new Date(j.createdAt).toLocaleString('fr-FR')}
-                    {j.attempts > 1 && ` · ${j.attempts} tentatives`}
+              <li key={j._id} className="border border-stone-200 rounded-lg p-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <span className="font-medium text-stone-900">{j.keywords}</span>
+                    <span className="text-xs text-stone-500 ml-2">{j.platform} · {new Date(j.createdAt).toLocaleDateString('fr-FR')}</span>
+                  </div>
+                  <span className={`text-xs font-medium px-2.5 py-1 rounded-full flex items-center gap-1.5 ${st.color}`}>
+                    <Icon className={`w-3.5 h-3.5 ${j.status === 'running' ? 'animate-spin' : ''}`} /> {st.label}
                   </span>
                 </div>
-                {j.result && (
-                  <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-xs text-slate-600">
-                    <span>{j.result.found ?? 0} offres trouvées</span>
-                    <span>{j.result.extracted ?? 0} extraites</span>
-                    <span className="font-semibold text-emerald-700">{j.result.imported ?? 0} brouillons → modération</span>
-                    {(j.result.skipped ?? 0) > 0 && <span className="text-slate-400">{j.result.skipped} ignorées</span>}
-                  </div>
+                {j.status === 'running' && j.progress.currentLabel && (
+                  <p className="text-xs text-stone-500 mt-1.5 truncate">en cours : {j.progress.currentLabel}</p>
                 )}
-                {(j.result?.blocked || j.error) && (
-                  <p className="mt-2 text-xs text-red-600 flex items-center gap-1.5">
-                    <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                    {j.result?.blocked ? `Blocage : ${j.result.blocked}` : j.error}
-                  </p>
+                <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-sm text-stone-600">
+                  <span>{j.progress.found} trouvés</span>
+                  <span>{j.progress.scraped} analysés</span>
+                  <span className="text-emerald-700 font-medium">{j.progress.imported} brouillons créés</span>
+                  {j.progress.rejected > 0 && <span className="text-stone-500">{j.progress.rejected} écartés (norme/marque)</span>}
+                  {j.progress.failed > 0 && <span className="text-stone-500">{j.progress.failed} illisibles</span>}
+                </div>
+                {j.error && <p className="text-xs text-red-600 mt-1.5">{j.error}</p>}
+                {j.productIds.length > 0 && (
+                  <Link href="/admin/produits" className="inline-flex items-center gap-1 text-sm text-emerald-700 hover:underline mt-2 font-medium">
+                    Voir les brouillons dans le catalogue →
+                  </Link>
                 )}
-              </div>
+              </li>
             )
           })}
-        </div>
-      )}
+        </ul>
+      </section>
     </div>
   )
 }

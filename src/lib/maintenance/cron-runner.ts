@@ -10,6 +10,7 @@ import { runSLAMonitoringJob, JOB_NAME as JOB_SLA } from './jobs/sla-monitoring'
 import { runCorporateAgentsJob, JOB_NAME as JOB_CORPORATE_AGENTS } from './jobs/corporate-agents'
 import { runInvoiceRemindersJob, JOB_NAME as JOB_INVOICE_REMINDERS } from './jobs/invoice-reminders'
 import { runContractBillingJob, JOB_NAME as JOB_CONTRACT_BILLING } from './jobs/contract-billing'
+import { runSourcingScanJob } from './jobs/sourcing-scan'
 
 type JobDefinition = {
   name: string
