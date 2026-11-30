@@ -17,7 +17,7 @@
 const fs = require('fs');
 const path = require('path');
 const { connect, adminCookie, jitter } = require('./lib/cdp');
-const { extractOffer, shopOfferLinksOnPage, searchOffers } = require('./lib/extract-offer');
+const { extractOffer, shopOfferLinksOnPage, searchOffers, searchAlibaba } = require('./lib/extract-offer');
 const { classify } = require('./lib/filter');
 const { transformProductForSmartApi } = require('./lib/transform');
 
@@ -58,7 +58,13 @@ async function importBatch(cookie, products) {
 
   // 1. Liste des offres
   let urls;
-  if (/^search:/.test(target)) {
+  if (/^ali:/.test(target)) {
+    const kw = target.slice(4);
+    const pages = Number(optVal('--pages', '1'));
+    console.log('recherche alibaba-fr: « ' + kw + ' » sur ' + pages + ' page(s)');
+    urls = await searchAlibaba(context, kw, pages);
+    console.log(urls.length + ' offres trouvées');
+  } else if (/^search:/.test(target)) {
     const kw = target.slice(7);
     const pages = Number(optVal('--pages', '2'));
     console.log('recherche 1688: « ' + kw + ' » sur ' + pages + ' page(s)');
