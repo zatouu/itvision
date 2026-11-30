@@ -1,11 +1,21 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { connectMongoose } from '@/lib/mongoose'
 import { ScrapeJob } from '@/lib/models/ScrapeJob'
+import { requireAuth } from '@/lib/jwt'
 
-function requireCronSecret(req: NextRequest): boolean {
+/** Accès : x-cron-secret (cron serveur) OU Bearer d'un admin — le démon local
+ *  réutilise la session admin du Chrome de scraping, aucun secret à copier. */
+async function requireCronSecret(req: NextRequest): Promise<boolean> {
   const secret = req.headers.get('x-cron-secret') || ''
   const expected = process.env.CRON_SECRET || ''
-  return !!expected && secret === expected
+  if (expected && secret === expected) return true
+  try {
+    const auth = await requireAuth(req)
+    const role = (auth.role || '').toUpperCase()
+    return role === 'ADMIN' || role === 'SUPER_ADMIN'
+  } catch {
+    return false
+  }
 }
 
 /**
@@ -14,7 +24,7 @@ function requireCronSecret(req: NextRequest): boolean {
  * PATCH /api/internal/scrape-jobs       → progression / fin { id, status?, progress?, productIds?, error? }
  */
 export async function GET(req: NextRequest) {
-  if (!requireCronSecret(req)) return NextResponse.json({ error: 'Non autorisé' }, { status: 401 })
+  if (!(await requireCronSecret(req))) return NextResponse.json({ error: 'Non autorisé' }, { status: 401 })
   await connectMongoose()
   const job = await ScrapeJob.findOneAndUpdate(
     { status: 'queued', isTemplate: { $ne: true } },
@@ -25,7 +35,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
-  if (!requireCronSecret(req)) return NextResponse.json({ error: 'Non autorisé' }, { status: 401 })
+  if (!(await requireCronSecret(req))) return NextResponse.json({ error: 'Non autorisé' }, { status: 401 })
   const body = await req.json()
   if (!body.id) return NextResponse.json({ error: 'id requis' }, { status: 400 })
   await connectMongoose()

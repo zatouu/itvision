@@ -6,7 +6,7 @@
  * Prérequis : Chrome lancé avec --remote-debugging-port=9222 (profil dédié), connecté
  * à 1688.com/Alibaba et à itvisionplus.sn/admin. Le démon interroge la file toutes les
  * 30 s et travaille en arrière-plan ; le CAPTCHA éventuel se résout dans le Chrome debug.
- * CRON_SECRET lu depuis l'environnement ou .env (même valeur que sur le serveur).
+ * Authentification : la session admin du Chrome (Bearer) — aucun secret à copier.
  */
 const fs = require('fs');
 const path = require('path');
@@ -17,24 +17,13 @@ const { transformProductForSmartApi } = require('./lib/transform');
 
 const BASE = (process.env.SCRAPE_BASE || 'https://itvisionplus.sn').replace(/\/$/, '');
 
-function cronSecret() {
-  if (process.env.CRON_SECRET) return process.env.CRON_SECRET;
-  for (const f of ['.env', '.env.local']) {
-    try {
-      const line = fs.readFileSync(path.join(__dirname, '..', '..', f), 'utf8')
-        .split(/\r?\n/).find(l => l.startsWith('CRON_SECRET='));
-      if (line) return line.split('=').slice(1).join('=').trim().replace(/^["']|["']$/g, '');
-    } catch { /* absent */ }
-  }
-  return '';
-}
-const SECRET = cronSecret();
-if (!SECRET) { console.error('CRON_SECRET introuvable (env ou .env) — le démon ne peut pas interroger la file.'); process.exit(1); }
+// Session admin lue dans le Chrome au démarrage — sert pour la file ET pour l'import.
+let TOKEN = null;
 
 async function api(method, body) {
   const res = await fetch(`${BASE}/api/internal/scrape-jobs`, {
     method,
-    headers: { 'Content-Type': 'application/json', 'x-cron-secret': SECRET },
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + TOKEN },
     body: body ? JSON.stringify(body) : undefined,
   });
   return res.json().catch(() => ({}));
@@ -82,7 +71,7 @@ async function runJob(context, job) {
     // Import par lots de 10 (brouillons) — token admin du même Chrome
     const productIds = [];
     if (products.length > 0) {
-      const token = await adminCookie(context, BASE).catch(() => null);
+      const token = TOKEN;
       if (!token) {
         await report(job._id, { status: 'error', error: 'Pas de session admin dans le Chrome debug — connecte-toi à ' + BASE + '/admin', progress });
         return;
@@ -108,7 +97,14 @@ async function runJob(context, job) {
 }
 
 (async () => {
-  console.log(`démon sourcing démarré — file sur ${BASE}, poll 30 s. Ctrl+C pour arrêter.`);
+  const probe = await connect();
+  TOKEN = await adminCookie(probe.context, BASE).catch(() => null);
+  await probe.browser.close().catch(() => {});
+  if (!TOKEN) {
+    console.error('Pas de session admin dans le Chrome debug — connecte-toi à ' + BASE + '/admin puis relance le démon.');
+    process.exit(1);
+  }
+  console.log('session admin trouvée — démon sourcing démarré, file sur ' + BASE + ', poll 30 s. Ctrl+C pour arrêter.');
   for (;;) {
     try {
       const { job } = await api('GET');
