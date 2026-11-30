@@ -27,6 +27,13 @@ async function requireCronSecret(req: NextRequest): Promise<boolean> {
 export async function GET(req: NextRequest) {
   if (!(await requireCronSecret(req))) return NextResponse.json({ error: 'Non autorisé' }, { status: 401 })
   await connectMongoose()
+  // Récupération des jobs orphelins : un démon actif rapporte sa progression
+  // toutes les quelques secondes — 10 min sans mise à jour = démon mort
+  // (crash, Chrome fermé, coupure) → le job retourne en file au lieu d'être perdu.
+  await ScrapeJob.updateMany(
+    { status: 'running', updatedAt: { $lt: new Date(Date.now() - 10 * 60 * 1000) } },
+    { $set: { status: 'queued' }, $unset: { startedAt: 1 } }
+  )
   const job = await ScrapeJob.findOneAndUpdate(
     { status: 'queued', isTemplate: { $ne: true } },
     { $set: { status: 'running', startedAt: new Date() } },
