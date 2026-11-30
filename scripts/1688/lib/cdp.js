@@ -23,7 +23,7 @@ async function adminCookie(context, baseUrl) {
   const hit = cookies.find(c => c.name === 'auth-token' && /ddm.sn|itvisionplus.sn/.test(c.domain))
     || cookies.find(c => c.name === 'auth-token')
     || cookies.find(c => c.name === 'admin-auth-token');
-  return hit ? `${hit.name}=${hit.value}` : null;
+  return hit ? hit.value : null;
 }
 
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));

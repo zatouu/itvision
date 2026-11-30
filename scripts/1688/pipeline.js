@@ -44,7 +44,7 @@ async function listShopOffers(context, shopUrl) {
 async function importBatch(cookie, products) {
   const res = await fetch(`${BASE}/api/admin/products/smart-import`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Cookie: cookie },
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + cookie },
     body: JSON.stringify({ products, options: { autoPublish: false } }),
   });
   const data = await res.json().catch(() => ({}));
