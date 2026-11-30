@@ -52,7 +52,10 @@ export async function GET(
   await connectMongoose()
   const doc = await SourcingRequest.findById(id).lean()
   if (!doc) return NextResponse.json({ error: 'Demande introuvable' }, { status: 404 })
-  return NextResponse.json({ success: true, request: doc })
+  // Scan automatique lié (recherche démon local déclenchée à la création)
+  const { ScrapeJob } = await import('@/lib/models/ScrapeJob')
+  const scan = await ScrapeJob.findOne({ sourcingRequestId: id }).sort({ createdAt: -1 }).lean()
+  return NextResponse.json({ success: true, request: doc, scan: scan || null })
 }
 
 export async function PATCH(

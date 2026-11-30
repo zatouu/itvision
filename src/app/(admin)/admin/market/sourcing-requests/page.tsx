@@ -772,6 +772,8 @@ function DetailPanel({
               </a>
             </Section>
           )}
+          {/* Recherche automatique (démon local) */}
+          <ScanAutoPanel requestId={request._id} />
           {/* Résultats recherche externe (1688 / AliExpress / Alibaba) */}
           {request.externalSearchResults && request.externalSearchResults.length > 0 && (
             <Section title={`Résultats externes (${request.externalSearchResults.length})`}>
@@ -1050,6 +1052,60 @@ function initProposalDraft(req: SourcingRow): ProposalDraft {
 }
 
 // ─── Composants utilitaires ──────────────────────────────────────────────────
+
+
+/** Panneau de la recherche automatique (scan démon local) liée à la demande. */
+function ScanAutoPanel({ requestId }: { requestId: string }) {
+  const [scan, setScan] = useState<any>(null)
+  const [loaded, setLoaded] = useState(false)
+  useEffect(() => {
+    let alive = true
+    setScan(null)
+    setLoaded(false)
+    fetch('/api/admin/market/sourcing/' + requestId, { credentials: 'include' })
+      .then((r) => r.json())
+      .then((j) => { if (alive) { setScan(j?.scan || null); setLoaded(true) } })
+      .catch(() => { if (alive) setLoaded(true) })
+    return () => { alive = false }
+  }, [requestId])
+  if (!loaded) return null
+  if (!scan) {
+    return (
+      <div className="rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-xs text-stone-500">
+        Aucune recherche automatique liée — lance un scan manuel depuis la page Sourcing automatisé.
+      </div>
+    )
+  }
+  const META: Record<string, { label: string; cls: string }> = {
+    queued: { label: 'Scan auto en file — le démon local le prendra en charge', cls: 'bg-stone-100 text-stone-600' },
+    running: { label: 'Scan auto en cours', cls: 'bg-blue-100 text-blue-700' },
+    waiting_human: { label: 'CAPTCHA — action requise sur le poste de scraping', cls: 'bg-amber-100 text-amber-700' },
+    done: { label: 'Scan auto terminé', cls: 'bg-emerald-100 text-emerald-700' },
+    error: { label: 'Scan auto échoué', cls: 'bg-red-100 text-red-700' },
+    cancelled: { label: 'Scan auto annulé', cls: 'bg-stone-100 text-stone-500' },
+  }
+  const meta = META[scan.status] || META.queued
+  const pr = scan.progress || {}
+  return (
+    <div className="rounded-lg border border-violet-200 bg-violet-50 px-3 py-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className={'rounded-full px-2 py-0.5 text-[11px] font-medium ' + meta.cls}>{meta.label}</span>
+        <span className="text-[11px] text-stone-500">{scan.platform} · {scan.keywords || 'URLs directes'}</span>
+      </div>
+      <div className="mt-1 flex flex-wrap gap-x-3 text-[11px] text-stone-600">
+        {pr.found != null && <span>{pr.found} trouvés</span>}
+        {pr.scraped != null && <span>{pr.scraped} analysés</span>}
+        {(pr.imported ?? 0) > 0 && <span className="font-semibold text-emerald-700">{pr.imported} brouillons créés</span>}
+        {(pr.rejected ?? 0) > 0 && <span>{pr.rejected} écartés</span>}
+      </div>
+      {(pr.imported ?? 0) > 0 && (
+        <a href="/admin/produits" className="mt-1 inline-block text-[11px] font-medium text-violet-700 hover:underline">
+          Voir les brouillons pour construire la proposition →
+        </a>
+      )}
+    </div>
+  )
+}
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (

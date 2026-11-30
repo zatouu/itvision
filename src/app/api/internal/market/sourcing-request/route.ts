@@ -102,8 +102,28 @@ export async function POST(request: NextRequest) {
       type: 'info',
       title: 'Nouvelle demande de sourcing B2B',
       message: `${reference} — ${description.slice(0, 120)}`,
-      actionUrl: '/admin/copilot',
+      actionUrl: '/admin/market/sourcing-requests',
     }).catch(() => {})
+
+    // Recherche automatique sur la voie rapide (démon local) — même traitement
+    // que les demandes publiques Trouvez-moi.
+    try {
+      const { internalPostServer } = await import('@/lib/internal-auth')
+      const productUrl = externalUrl && /1688\.com|alibaba\.com/.test(externalUrl) ? externalUrl : null
+      const keywords = (String(body?.title || '') || description).replace(/\s+/g, ' ').trim().slice(0, 80)
+      void internalPostServer('/api/internal/scrape-jobs', {
+        keywords: productUrl ? undefined : keywords,
+        urls: productUrl ? [productUrl] : undefined,
+        platform: 'alibaba',
+        limit: 8,
+        sourcingRequestId: String(doc._id),
+        sourcingRequestRef: reference,
+      }).then((r: any) => {
+        if (!r) console.warn('[internal/sourcing-request] scan auto non enfilé')
+      })
+    } catch (err) {
+      console.warn('[internal/sourcing-request] scan auto échec:', err)
+    }
 
     return NextResponse.json({
       ok: true,

@@ -334,6 +334,44 @@ export async function POST(request: NextRequest) {
     console.warn('[sourcing] enqueue agent échec:', err)
   }
 
+  // Notification immédiate des admins — une demande client ne doit jamais
+  // passer inaperçue (SLA 24h). Best-effort, jamais bloquant.
+  try {
+    const { notifyAdmins } = await import('@/lib/notify')
+    const label = doc.title || description.slice(0, 60)
+    void notifyAdmins({
+      type: 'info',
+      title: `Nouvelle demande Trouvez-moi (${reference})`,
+      message: `${label} — quantité ${qty}, contact ${doc.contactName || phone}. Recherche automatique lancée, proposition à construire sous 24h.`,
+      actionUrl: '/admin/market/sourcing-requests',
+      metadata: { sourcingRequestId: String(doc._id), reference },
+    })
+  } catch (err) {
+    console.warn('[sourcing] notif admin échec:', err)
+  }
+
+  // Recherche automatique sur la voie rapide : le démon local (Chrome connecté)
+  // scanne Alibaba — en français, idéal pour les demandes client — ou l'URL
+  // fournie directement. Les brouillons créés alimentent la proposition.
+  try {
+    const { internalPostServer } = await import('@/lib/internal-auth')
+    const productUrl = doc.externalUrl && /1688\.com|alibaba\.com/.test(doc.externalUrl) ? doc.externalUrl : null
+    const keywords = (doc.title || description).replace(/\s+/g, ' ').trim().slice(0, 80)
+    void internalPostServer('/api/internal/scrape-jobs', {
+      keywords: productUrl ? undefined : keywords,
+      urls: productUrl ? [productUrl] : undefined,
+      platform: 'alibaba',
+      limit: 8,
+      category: doc.categoryHint,
+      sourcingRequestId: String(doc._id),
+      sourcingRequestRef: reference,
+    }).then((r: any) => {
+      if (!r) console.warn('[sourcing] scan auto non enfilé (API interne injoignable)')
+    })
+  } catch (err) {
+    console.warn('[sourcing] scan auto échec:', err)
+  }
+
   return NextResponse.json(
     {
       success: true,

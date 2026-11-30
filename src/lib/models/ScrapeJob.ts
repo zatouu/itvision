@@ -11,6 +11,9 @@ export interface IScrapeJob extends Document {
   urls: string[]
   category?: string
   groupBuyEligible: boolean
+  /** Demande « Trouvez-moi » à l'origine du scan (recherche auto client) */
+  sourcingRequestId?: string
+  sourcingRequestRef?: string
   platform: '1688' | 'alibaba'
   limit: number
   includeReview: boolean
@@ -44,6 +47,8 @@ const ScrapeJobSchema = new Schema<IScrapeJob>(
     urls: [{ type: String }],
     category: { type: String },
     groupBuyEligible: { type: Boolean, default: true },
+    sourcingRequestId: { type: String, index: true },
+    sourcingRequestRef: { type: String },
     platform: { type: String, enum: ['1688', 'alibaba'], default: 'alibaba' },
     limit: { type: Number, default: 10, min: 1, max: 100 },
     includeReview: { type: Boolean, default: true },
