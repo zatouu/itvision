@@ -24,6 +24,9 @@ export async function runSourcingScanJob() {
     if (pending > 0) continue
     await ScrapeJob.create({
       keywords: tpl.keywords,
+      urls: tpl.urls,
+      category: tpl.category,
+      groupBuyEligible: tpl.groupBuyEligible,
       platform: tpl.platform,
       limit: tpl.limit,
       includeReview: tpl.includeReview,

@@ -141,7 +141,7 @@ const menuSections: MenuSection[] = [
       },
       {
         id: 'sourcing',
-        label: 'Veille 1688',
+        label: 'Sourcing automatisé',
         icon: Globe,
         href: '/admin/sourcing'
       }
@@ -421,12 +421,6 @@ const menuSections: MenuSection[] = [
             label: 'Achats Chine',
             icon: Package,
             href: '/admin/achats-chine'
-          },
-          {
-            id: 'auto-import',
-            label: 'Auto Import 1688/Ali',
-            icon: Download,
-            href: '/admin/auto-import'
           },
           {
             id: 'fournisseurs',

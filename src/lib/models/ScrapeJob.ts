@@ -7,6 +7,10 @@ import mongoose, { Schema, type Document, type Model } from 'mongoose'
  */
 export interface IScrapeJob extends Document {
   keywords: string
+  /** URLs d'offres directes (liens de contacts/fournisseurs) — le scan saute la recherche */
+  urls: string[]
+  category?: string
+  groupBuyEligible: boolean
   platform: '1688' | 'alibaba'
   limit: number
   includeReview: boolean
@@ -36,7 +40,10 @@ export interface IScrapeJob extends Document {
 
 const ScrapeJobSchema = new Schema<IScrapeJob>(
   {
-    keywords: { type: String, required: true, trim: true },
+    keywords: { type: String, default: '', trim: true },
+    urls: [{ type: String }],
+    category: { type: String },
+    groupBuyEligible: { type: Boolean, default: true },
     platform: { type: String, enum: ['1688', 'alibaba'], default: 'alibaba' },
     limit: { type: Number, default: 10, min: 1, max: 100 },
     includeReview: { type: Boolean, default: true },

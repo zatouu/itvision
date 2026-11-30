@@ -47,8 +47,10 @@ async function runJob(context, job) {
   const progress = { found: 0, scraped: 0, ok: 0, review: 0, rejected: 0, failed: 0, imported: 0 };
   await report(job._id, { progress, status: 'running' });
   try {
-    const search = job.platform === '1688' ? searchOffers : searchAlibaba;
-    const urls = (await search(context, job.keywords, 1)).slice(0, job.limit || 10);
+    const directUrls = Array.isArray(job.urls) ? job.urls.filter(u => /^https?:/.test(u)) : [];
+    const urls = directUrls.length > 0
+      ? directUrls.slice(0, job.limit || 30)
+      : (await (job.platform === '1688' ? searchOffers : searchAlibaba)(context, job.keywords, 1)).slice(0, job.limit || 10);
     progress.found = urls.length;
     await report(job._id, { progress });
 
