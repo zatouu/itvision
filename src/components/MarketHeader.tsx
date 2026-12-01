@@ -16,12 +16,12 @@ import ThemeToggle from './ThemeToggle'
 import CategoryMegaMenu from './catalog/CategoryMegaMenu'
 import DDMLogo from './branding/DDMLogo'
 import SearchAutocomplete from './SearchAutocomplete'
-import { useSourcingModal } from './market/storefront/SourcingModalContext'
+import ImageSearchModal from './market/storefront/ImageSearchModal'
 
 export default function MarketHeader() {
   const pathname = usePathname()
   const router = useRouter()
-  const { open: openSourcing } = useSourcingModal()
+  const [imageSearchOpen, setImageSearchOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const [cartCount, setCartCount] = useState(0)
@@ -245,7 +245,7 @@ export default function MarketHeader() {
               value={searchQuery}
               onChange={setSearchQuery}
               onSearch={handleSearch}
-              onCameraClick={openSourcing}
+              onCameraClick={() => setImageSearchOpen(true)}
               placeholder="Rechercher un produit, une marque, une catégorie…"
             />
           </div>
@@ -325,6 +325,7 @@ export default function MarketHeader() {
           </div>
         </div>
       )}
+      <ImageSearchModal isOpen={imageSearchOpen} onClose={() => setImageSearchOpen(false)} searchText={searchQuery} />
     </header>
   )
 }

@@ -8,6 +8,9 @@ export interface SourcingPrefill {
   description?: string;
   externalUrl?: string;
   qty?: number;
+  /** Photo déjà choisie par l'utilisateur (recherche par image sans résultat) —
+   *  objet client-side, jamais sérialisé. */
+  imageFile?: File;
 }
 
 interface SourcingModalContextValue {

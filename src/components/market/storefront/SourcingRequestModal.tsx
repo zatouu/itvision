@@ -132,6 +132,12 @@ export default function SourcingRequestModal() {
     if (prefill.description) setDescription(prefill.description);
     if (prefill.externalUrl) setExternalUrl(prefill.externalUrl);
     if (prefill.qty) setQty(prefill.qty);
+    if (prefill.imageFile instanceof File) {
+      setFile(prefill.imageFile);
+      const reader = new FileReader();
+      reader.onload = (ev) => setPreview(ev.target?.result as string);
+      reader.readAsDataURL(prefill.imageFile);
+    }
   }, [isOpen, prefill]);
 
   const selectFile = (selectedFile: File | undefined) => {
