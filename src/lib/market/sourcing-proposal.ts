@@ -99,21 +99,56 @@ export function absoluteUrl(pathOrUrl: string): string {
 
 /** SMS « proposition prête » envoyé au client — partagé par l'envoi admin et l'envoi automatique de l'agent. */
 export async function sendSourcingProposalSms(
-  doc: { reference: string; publicToken: string; contactPhone: string },
+  doc: { reference: string; publicToken: string; contactPhone: string; contactEmail?: string },
   proposal: { productName: string; totalClientPrice: number; deliveryDays: number },
   baseUrl = publicBaseUrl()
 ): Promise<boolean> {
   const trackUrl = `${baseUrl}/market/sourcing/${doc.publicToken}`
+  const price = Math.round(proposal.totalClientPrice).toLocaleString('fr-FR')
   const sms =
     `${MARKET_BRAND.name} — ${doc.reference} : votre proposition est prête. ` +
-    `${proposal.productName.slice(0, 40)} — ${Math.round(proposal.totalClientPrice).toLocaleString('fr-FR')} FCFA livré en ${proposal.deliveryDays}j. ` +
+    `${proposal.productName.slice(0, 40)} — ${price} FCFA livré en ${proposal.deliveryDays}j. ` +
     `Valider : ${trackUrl}`
+  let smsOk = false
   try {
-    const ok = await sendSms(doc.contactPhone, sms)
-    if (!ok) console.warn('[sourcing] SMS proposition non envoyé pour', doc.reference)
-    return ok
+    smsOk = await sendSms(doc.contactPhone, sms)
+    if (!smsOk) console.warn('[sourcing] SMS proposition non envoyé pour', doc.reference)
   } catch (err) {
     console.warn('[sourcing] SMS proposition erreur:', err)
-    return false
   }
+
+  // Email en parallèle — les SMS ne partent pas toujours, la proposition est
+  // le moment critique du funnel : le client doit être joint par au moins un canal.
+  let emailOk = false
+  if (doc.contactEmail) {
+    try {
+      const { emailService } = await import('@/lib/email-service')
+      emailOk = await emailService.sendEmail({
+        to: doc.contactEmail,
+        fromName: MARKET_BRAND.name,
+        subject: `${MARKET_BRAND.name} — ${doc.reference} : votre proposition est prête`,
+        html: `
+          <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;color:#222">
+            <h2 style="color:#6d28d9;margin-bottom:4px">Votre proposition est prête</h2>
+            <p>bonne nouvelle — nous avons trouvé votre produit :</p>
+            <div style="margin:16px 0;padding:16px;border-radius:8px;background:#f5f3ff;border:1px solid #ddd6fe">
+              <strong>${proposal.productName}</strong><br>
+              <span style="font-size:20px;color:#6d28d9;font-weight:bold">${price} FCFA</span>
+              <span style="color:#555"> — livraison en ${proposal.deliveryDays} jours</span>
+            </div>
+            <p style="margin:24px 0">
+              <a href="${trackUrl}" style="background:#6d28d9;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold">
+                Voir et valider ma proposition
+              </a>
+            </p>
+            <p style="color:#777;font-size:12px">Référence ${doc.reference} — la proposition est valable
+            pour une durée limitée, le lien de suivi vous permet d'accepter ou de refuser en un clic.</p>
+          </div>`,
+      })
+      if (!emailOk) console.warn('[sourcing] email proposition non envoyé pour', doc.reference)
+    } catch (err) {
+      console.warn('[sourcing] email proposition erreur:', err)
+    }
+  }
+  return smsOk || emailOk
 }

@@ -200,6 +200,8 @@ export default function SourcingTrackingPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [acting, setActing] = useState<'accepted' | 'rejected' | null>(null)
+  const [photoUploading, setPhotoUploading] = useState(false)
+  const [photoError, setPhotoError] = useState<string | null>(null)
   const [decisionError, setDecisionError] = useState<string | null>(null)
   const { open: openSourcing } = useSourcingModal()
 
@@ -238,6 +240,27 @@ export default function SourcingTrackingPage() {
       document.removeEventListener('visibilitychange', onVisible)
     }
   }, [waiting, load])
+
+  const uploadPhoto = async (file: File) => {
+    if (!token || photoUploading) return
+    setPhotoUploading(true)
+    setPhotoError(null)
+    try {
+      const form = new FormData()
+      form.append('photo', file)
+      const res = await fetch(`/api/market/sourcing/track/${token}/photo`, { method: 'POST', body: form })
+      const json = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        setPhotoError(json?.error || 'Envoi impossible')
+      } else if (json?.imageUrl) {
+        setData((prev) => (prev ? { ...prev, imageUrl: json.imageUrl } : prev))
+      }
+    } catch {
+      setPhotoError('Erreur réseau')
+    } finally {
+      setPhotoUploading(false)
+    }
+  }
 
   const relaunch = () => {
     if (!data) return
@@ -333,11 +356,35 @@ export default function SourcingTrackingPage() {
                 <p className="text-[10px] text-slate-400 dark:text-slate-500 tabular-nums">{fmtDate(data.createdAt)}</p>
               </div>
               <div className="p-4">
-                {data.imageUrl && (
+                {data.imageUrl ? (
                   <div className="aspect-video rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800 mb-3">
                     <img src={data.imageUrl} alt="Produit recherché" className="h-full w-full object-cover" />
                   </div>
-                )}
+                ) : ['new', 'in_research'].includes(data.status) ? (
+                  <div className="mb-3 rounded-xl border-2 border-dashed border-violet-300 dark:border-violet-700 bg-violet-50/50 dark:bg-violet-950/20 p-4 text-center">
+                    <ImageIcon className="mx-auto h-7 w-7 text-violet-400" />
+                    <p className="mt-2 text-[13px] font-semibold text-slate-900 dark:text-white">Ajoutez une photo du produit</p>
+                    <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                      La recherche fonctionne d'abord par image : une photo nous permet de trouver exactement votre produit en Chine.
+                    </p>
+                    <label className="mt-3 inline-flex cursor-pointer items-center gap-2 rounded-lg bg-violet-600 px-4 py-2 text-[13px] font-medium text-white transition hover:bg-violet-700">
+                      {photoUploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImageIcon className="h-4 w-4" />}
+                      {photoUploading ? 'Envoi…' : 'Choisir une photo'}
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        className="hidden"
+                        disabled={photoUploading}
+                        onChange={(e) => {
+                          const f = e.target.files?.[0]
+                          if (f) void uploadPhoto(f)
+                          e.target.value = ''
+                        }}
+                      />
+                    </label>
+                    {photoError && <p className="mt-2 text-[11px] text-red-600">{photoError}</p>}
+                  </div>
+                ) : null}
                 <p className="text-[13px] text-slate-900 dark:text-white font-semibold leading-snug mb-3">
                   {data.title || data.description}
                 </p>

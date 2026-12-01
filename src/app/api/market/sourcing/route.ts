@@ -319,6 +319,46 @@ export async function POST(request: NextRequest) {
     console.warn('[sourcing] SMS confirmation échec:', err)
   }
 
+  // Email de confirmation quand le client a laissé une adresse — les SMS ne
+  // partent pas toujours, l'email double le canal avec le lien de suivi.
+  if (doc.contactEmail) {
+    try {
+      const { emailService } = await import('@/lib/email-service')
+      const label = (doc.title || description).slice(0, 80)
+      const photoHint = imageUrl
+        ? ''
+        : `<div style="margin:16px 0;padding:12px;border-radius:8px;background:#f5f3ff;border:1px solid #ddd6fe">
+             <strong style="color:#6d28d9">Astuce importante —</strong>
+             <span style="color:#444"> la recherche fonctionne d'abord par image. Ajoutez une photo du produit
+             depuis votre page de suivi : elle nous permet de trouver exactement votre article en Chine.</span>
+           </div>`
+      await emailService.sendEmail({
+        to: doc.contactEmail,
+        fromName: MARKET_BRAND.name,
+        subject: `${MARKET_BRAND.name} — Demande ${reference} bien reçue`,
+        html: `
+          <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;color:#222">
+            <h2 style="color:#6d28d9;margin-bottom:4px">Votre demande est entre de bonnes mains</h2>
+            <p>Bonjour${doc.contactName ? ` ${doc.contactName}` : ''},</p>
+            <p>nous avons bien reçu votre demande <strong>${reference}</strong> :<br>
+            <em>« ${label} »</em> — quantité ${qty}.</p>
+            <p>Notre équipe recherche votre produit auprès de nos fournisseurs en Chine.
+            Vous recevrez une <strong>proposition de prix et de délai sous 24h ouvrées</strong>.</p>
+            ${photoHint}
+            <p style="margin:24px 0">
+              <a href="${trackUrl}" style="background:#6d28d9;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold">
+                Suivre ma demande
+              </a>
+            </p>
+            <p style="color:#777;font-size:12px">Conservez ce lien : il vous permet de suivre l'avancement,
+            d'ajouter une photo et de répondre à la proposition.</p>
+          </div>`,
+      })
+    } catch (err) {
+      console.warn('[sourcing] email confirmation échec:', err)
+    }
+  }
+
   // Enfile l'agent sourcing_request — recherche 1688 auto + brouillon de
   // proposition. Best-effort : si aucun worker ne dépile, la demande reste
   // traitable manuellement par l'admin comme avant.
