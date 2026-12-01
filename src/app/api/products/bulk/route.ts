@@ -150,3 +150,36 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ success: false, error: 'Erreur serveur' }, { status: 500 })
   }
 }
+
+export async function DELETE(request: NextRequest) {
+  const auth = await requireManagerRole(request)
+  if (!auth.ok) return NextResponse.json({ success: false, error: auth.error }, { status: auth.status })
+
+  try {
+    await connectMongoose()
+
+    const body = await request.json().catch(() => ({}))
+    const ids = Array.isArray(body?.ids) ? body.ids : []
+    const cleanIds = ids
+      .map((id: any) => (typeof id === 'string' ? id.trim() : ''))
+      .filter(Boolean)
+
+    if (cleanIds.length === 0) {
+      return NextResponse.json({ success: false, error: 'ids requis' }, { status: 400 })
+    }
+    if (cleanIds.length > 500) {
+      return NextResponse.json({ success: false, error: 'Trop d\'éléments (max 500)' }, { status: 400 })
+    }
+
+    const result: any = await Product.deleteMany({ _id: { $in: cleanIds } })
+    void invalidateCatalogCache()
+
+    return NextResponse.json({
+      success: true,
+      deletedCount: Number(result?.deletedCount ?? result?.n ?? 0),
+    })
+  } catch (error) {
+    console.error('DELETE /api/products/bulk error', error)
+    return NextResponse.json({ success: false, error: 'Erreur serveur' }, { status: 500 })
+  }
+}

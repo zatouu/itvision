@@ -555,7 +555,7 @@ export default function AdminProductManager() {
     'none' | 'publish' | 'unpublish' | 'feature' | 'unfeature' | 'set-category' |
     'set-channel-marketplace' | 'set-channel-corporate' | 'set-channel-xeuy-bi' |
     'unset-channel-marketplace' | 'unset-channel-corporate' | 'unset-channel-xeuy-bi' |
-    'set-corporate-visible' | 'set-corporate-hidden'
+    'set-corporate-visible' | 'set-corporate-hidden' | 'delete'
   >('none')
   const [bulkCategory, setBulkCategory] = useState('')
   const [bulkLoading, setBulkLoading] = useState(false)
@@ -1050,6 +1050,30 @@ export default function AdminProductManager() {
     if (bulkAction === 'none') return
 
     const ids = Array.from(selectedIds)
+
+    if (bulkAction === 'delete') {
+      if (!confirm(`Supprimer définitivement ${selectedCount} produit(s) ?\n\nCette action est irréversible : les fiches seront effacées du catalogue (les commandes déjà passées conservent leurs lignes).`)) return
+      setBulkLoading(true)
+      try {
+        const res = await fetch('/api/products/bulk', {
+          method: 'DELETE',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ids })
+        })
+        const data = await res.json().catch(() => ({}))
+        if (!res.ok || !data?.success) throw new Error(data?.error || 'Erreur suppression')
+        await refresh()
+        setSelectedIds(new Set())
+        setBulkAction('none')
+      } catch (e: any) {
+        alert(e?.message || 'Erreur suppression')
+      } finally {
+        setBulkLoading(false)
+      }
+      return
+    }
+
     const set: any = {}
 
     if (bulkAction === 'publish') set.isPublished = true
@@ -3363,6 +3387,9 @@ export default function AdminProductManager() {
             <optgroup label="Corporate">
               <option value="set-corporate-visible">Visible corporate</option>
               <option value="set-corporate-hidden">Masquer corporate</option>
+            </optgroup>
+            <optgroup label="⚠ Danger">
+              <option value="delete">Supprimer définitivement</option>
             </optgroup>
           </select>
           {bulkAction === 'set-category' && (
