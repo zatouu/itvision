@@ -117,9 +117,24 @@ export async function POST(request: NextRequest) {
       other: body.other,
     })
 
+    // Numéro : auto à la création, surchargeable manuellement — avec garde anti-doublon
+    // car il est référencé par les factures, emails et PDF.
+    const requestedNumero = String(body.numero || '').trim()
+    let numero = existing?.numero || ''
+    if (requestedNumero && requestedNumero !== existing?.numero) {
+      const dup = await AdminQuote.exists({
+        numero: requestedNumero,
+        ...(existing?._id ? { _id: { $ne: existing._id } } : {}),
+      })
+      if (dup) {
+        return NextResponse.json({ error: `Le numéro ${requestedNumero} est déjà utilisé par un autre devis` }, { status: 409 })
+      }
+      numero = requestedNumero
+    }
+    if (!numero) numero = await nextQuoteNumero()
+
     const quoteData: any = {
-      // Un numéro attribué ne change plus (référencé par factures, emails, PDF)
-      numero: existing?.numero || String(body.numero || '').trim() || await nextQuoteNumero(),
+      numero,
       title: body.title,
       date: body.date ? new Date(body.date) : new Date(),
       client: body.client,

@@ -1131,6 +1131,18 @@ export default function AdminQuoteGenerator() {
         {activeTab === 'create' && currentQuote && (
           <div className="p-6 space-y-6">
             {/* Informations devis */}
+            <div className="mb-4">
+              <label className="block text-sm font-medium text-stone-700 mb-2">
+                Titre du devis
+              </label>
+              <input
+                type="text"
+                value={currentQuote.title || ''}
+                onChange={(e) => setCurrentQuote({ ...currentQuote, title: e.target.value })}
+                className="w-full px-3 py-2 border border-stone-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                placeholder="Ex. Installation vidéosurveillance — affiché sur le PDF et l'espace client"
+              />
+            </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
                 <label className="block text-sm font-medium text-stone-700 mb-2">
@@ -1139,10 +1151,13 @@ export default function AdminQuoteGenerator() {
                 <input
                   type="text"
                   value={currentQuote.numero}
-                  readOnly
-                  className="w-full px-3 py-2 border border-stone-300 rounded-lg bg-stone-50 text-stone-600"
+                  onChange={(e) => setCurrentQuote({ ...currentQuote, numero: e.target.value })}
+                  className="w-full px-3 py-2 border border-stone-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                   placeholder="Attribué à l'enregistrement"
                 />
+                {currentQuote.numero && (
+                  <p className="mt-1 text-[11px] text-stone-400">Modifiable — attention, il est référencé par les factures et emails liés.</p>
+                )}
               </div>
               
               <div>
