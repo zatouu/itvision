@@ -1,0 +1,13 @@
+{
+  "PreToolUse": [
+    {
+      "matcher": "exec",
+      "hooks": [
+        {
+          "type": "command",
+          "command": "node .devin/hooks/guard.js"
+        }
+      ]
+    }
+  ]
+}
