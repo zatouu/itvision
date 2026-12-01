@@ -1,11 +1,11 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Home, Package, Users, UserRound, LayoutDashboard, Camera } from 'lucide-react'
 import { useMarketAuth } from '@/hooks/useMarketAuth'
-import { useSourcingModal } from '@/components/market/storefront/SourcingModalContext'
+import ImageSearchModal from '@/components/market/storefront/ImageSearchModal'
 
 // Le panier est dans l'en-tête mobile : la place centrale revient à « Trouvez-moi », le service différenciant.
 const leftItems = [
@@ -20,7 +20,7 @@ const rightItemsBase = [
 export default function MarketBottomNav() {
   const pathname = usePathname()
   const { isVendor } = useMarketAuth()
-  const { open: openSourcing } = useSourcingModal()
+  const [imageSearchOpen, setImageSearchOpen] = useState(false)
   const navRef = useRef<HTMLElement>(null)
   const sourcingRef = useRef<HTMLButtonElement>(null)
 
@@ -79,8 +79,8 @@ export default function MarketBottomNav() {
         <button
           ref={sourcingRef}
           type="button"
-          onClick={() => openSourcing()}
-          aria-label="Trouvez-moi un produit en Chine"
+          onClick={() => setImageSearchOpen(true)}
+          aria-label="Recherche par photo — Trouvez-moi un produit en Chine"
           className="-mt-6 flex flex-col items-center gap-0.5 text-[11px] font-semibold text-violet-700 dark:text-violet-300"
         >
           <span className="grid h-14 w-14 place-items-center rounded-full bg-gradient-to-br from-violet-600 to-emerald-600 text-white shadow-lg shadow-violet-600/30 ring-4 ring-white active:scale-95 transition-transform dark:ring-slate-950">
@@ -90,6 +90,7 @@ export default function MarketBottomNav() {
         </button>
         {rightItems.map(renderItem)}
       </div>
+      <ImageSearchModal isOpen={imageSearchOpen} onClose={() => setImageSearchOpen(false)} />
     </nav>
   )
 }
