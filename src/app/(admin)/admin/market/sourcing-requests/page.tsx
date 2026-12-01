@@ -582,6 +582,7 @@ function DetailPanel({
   onListReload: () => Promise<void>
 }) {
   const [notes, setNotes] = useState(request.adminNotes || '')
+  const [followUpState, setFollowUpState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle')
   const [proposal, setProposal] = useState<ProposalDraft>(() => initProposalDraft(request))
   const [sending, setSending] = useState<'save' | 'send' | null>(null)
   const [propError, setPropError] = useState<string | null>(null)
@@ -843,6 +844,35 @@ function DetailPanel({
                 className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold"
               >
                 Marquer "En recherche"
+              </button>
+            )}
+            {request.contactEmail && !['cancelled', 'fulfilled'].includes(request.status) && (
+              <button
+                type="button"
+                disabled={followUpState === 'sending' || followUpState === 'sent'}
+                onClick={async () => {
+                  setFollowUpState('sending')
+                  try {
+                    const res = await fetch('/api/admin/market/sourcing/' + request._id + '/follow-up', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      credentials: 'include',
+                      body: JSON.stringify({}),
+                    })
+                    setFollowUpState(res.ok ? 'sent' : 'error')
+                  } catch {
+                    setFollowUpState('error')
+                  }
+                }}
+                className="px-3 py-1.5 rounded-lg bg-white border border-violet-300 text-violet-700 hover:bg-violet-50 text-xs font-semibold disabled:opacity-60"
+              >
+                {followUpState === 'sending'
+                  ? 'Envoi…'
+                  : followUpState === 'sent'
+                    ? 'Email envoyé ✓'
+                    : followUpState === 'error'
+                      ? 'Échec — réessayer'
+                      : 'Relancer par email'}
               </button>
             )}
             {!['cancelled', 'fulfilled'].includes(request.status) && (
