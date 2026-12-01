@@ -106,52 +106,59 @@ export async function POST(request: NextRequest) {
   let failed = 0
   const errors: Array<{ id: string; name: string; error: string }> = []
 
-  await Promise.allSettled(
-    (products as any[]).map(async (p) => {
-      const imgUrl = p.image || p.gallery?.[0]
-      if (!imgUrl) {
-        failed++
-        return
-      }
-      try {
-        const buf = await fetchImageBuffer(imgUrl, { baseUrl })
-        const { embedding } = await computeImageEmbedding(buf)
-        await Product.updateOne(
-          { _id: p._id },
-          {
-            $set: {
-              imageEmbedding: embedding,
-              embeddingUpdatedAt: new Date(),
-              imageEmbeddingStatus: 'ready',
-              imageEmbeddingAttempts: 0,
-              imageEmbeddingVersion: CURRENT_IMAGE_EMBEDDING_VERSION
-            },
-            $unset: { imageEmbeddingError: '' }
-          }
-        )
-        processed++
-      } catch (err: any) {
-        const errorMessage = err?.message?.slice(0, 180) || 'unknown'
-        await Product.updateOne(
-          { _id: p._id },
-          {
-            $set: {
-              imageEmbeddingStatus: 'failed',
-              imageEmbeddingError: errorMessage,
-              imageEmbeddingVersion: CURRENT_IMAGE_EMBEDDING_VERSION
-            },
-            $inc: { imageEmbeddingAttempts: 1 }
-          }
-        ).catch(() => null)
-        failed++
-        errors.push({
-          id: String(p._id),
-          name: p.name || '?',
-          error: errorMessage.slice(0, 120)
-        })
-      }
-    })
-  )
+  // Concurrence limitée à 4 — un lot complet en parallèle (60 × téléchargement
+  // + décodage sharp) sature la mémoire d'une petite VM et peut la rendre
+  // injoignable (incident du 01/12/2026 : sshd incapable de répondre).
+  const CONCURRENCY = 4
+
+  const processOne = async (p: any) => {
+    const imgUrl = p.image || p.gallery?.[0]
+    if (!imgUrl) {
+      failed++
+      return
+    }
+    try {
+      const buf = await fetchImageBuffer(imgUrl, { baseUrl })
+      const { embedding } = await computeImageEmbedding(buf)
+      await Product.updateOne(
+        { _id: p._id },
+        {
+          $set: {
+            imageEmbedding: embedding,
+            embeddingUpdatedAt: new Date(),
+            imageEmbeddingStatus: 'ready',
+            imageEmbeddingAttempts: 0,
+            imageEmbeddingVersion: CURRENT_IMAGE_EMBEDDING_VERSION
+          },
+          $unset: { imageEmbeddingError: '' }
+        }
+      )
+      processed++
+    } catch (err: any) {
+      const errorMessage = err?.message?.slice(0, 180) || 'unknown'
+      await Product.updateOne(
+        { _id: p._id },
+        {
+          $set: {
+            imageEmbeddingStatus: 'failed',
+            imageEmbeddingError: errorMessage,
+            imageEmbeddingVersion: CURRENT_IMAGE_EMBEDDING_VERSION
+          },
+          $inc: { imageEmbeddingAttempts: 1 }
+        }
+      ).catch(() => null)
+      failed++
+      errors.push({
+        id: String(p._id),
+        name: p.name || '?',
+        error: errorMessage.slice(0, 120)
+      })
+    }
+  }
+
+  for (let i = 0; i < products.length; i += CONCURRENCY) {
+    await Promise.allSettled((products as any[]).slice(i, i + CONCURRENCY).map(processOne))
+  }
 
   const indexed = await Product.countDocuments(buildIndexedProductQuery())
   const total = await Product.countDocuments(buildIndexableProductQuery())
