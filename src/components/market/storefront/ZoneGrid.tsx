@@ -90,7 +90,8 @@ export default function ZoneGrid() {
           const items = data?.products ?? data?.items ?? [];
           const images = items
             .map((p: any) => p?.image)
-            .filter((src: unknown): src is string => typeof src === 'string' && src.length > 0 && !isVideoUrl(src));
+            .filter((src: unknown): src is string => typeof src === 'string' && src.length > 0 && !isVideoUrl(src))
+            .filter((src: string, i: number, arr: string[]) => arr.indexOf(src) === i);
           return { slug: zone.slug, stats: { images, total: data?.pagination?.total ?? 0 } };
         } catch {
           return null;
