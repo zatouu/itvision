@@ -5,6 +5,7 @@ import { computeProductPricing } from '@/lib/logistics'
 import { GroupOrder } from '@/lib/models/GroupOrder'
 import { readSharedPricing, configuredShippingRates } from '@/lib/pricing/shared-settings'
 import { expandCategorySlugs } from '@/lib/taxonomy/expand-categories'
+import { getZoneBySlug } from '@/lib/market/zones'
 import { tokenizeQuery, expandToken, expandQuery } from '@/lib/search/synonyms'
 import { accentInsensitiveRegex } from '@/lib/search/accents'
 import { buildFacetStages, formatFacets } from '@/lib/search/facets'
@@ -152,6 +153,32 @@ export async function GET(request: NextRequest) {
     if (categories.length > 0) {
       const expandedCategories = await expandCategorySlugs(categories)
       match.category = { $in: expandedCategories }
+    }
+
+    // Zone thématique (?zone=<slug>, vitrines de l'accueil) : catégories de la zone
+    // OU mots-clés dans nom/tags/tagline. Enveloppé dans  pour ne pas écraser
+    // le  du segment « import ».
+    const zoneSlug = (searchParams.get('zone') || '').trim().toLowerCase()
+    if (zoneSlug && !isIdLookup) {
+      const zone = getZoneBySlug(zoneSlug)
+      if (zone) {
+        const zoneOr: any[] = []
+        if (zone.categories.length > 0) {
+          const zoneCategories = await expandCategorySlugs(zone.categories)
+          zoneOr.push({ category: { $in: zoneCategories } })
+        }
+        for (const keyword of zone.keywords.slice(0, 12)) {
+          const rx = accentInsensitiveRegex(keyword)
+          zoneOr.push(
+            { name: { $regex: rx, $options: 'i' } },
+            { tagline: { $regex: rx, $options: 'i' } },
+            { tags: { $regex: rx, $options: 'i' } }
+          )
+        }
+        if (zoneOr.length > 0) {
+          match.$and = [...(match.$and ?? []), { $or: zoneOr }]
+        }
+      }
     }
 
     if (shopId && mongoose.Types.ObjectId.isValid(shopId)) {

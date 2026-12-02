@@ -14,6 +14,7 @@ import RetryNotice from '../RetryNotice';
 import { useQuickAdd } from '../useQuickAdd';
 import { mapCatalogItem, mapCategory } from '../data-mappers';
 import { PAGE_SIZE, MOQ_BUCKETS, buildCatalogParams, filtersFromParams, type CatalogFilters } from '../catalog-query';
+import { getZoneBySlug } from '@/lib/market/zones';
 import type { Product, Category } from '../types';
 
 /** Première page du catalogue rendue côté serveur (indexable), pour les filtres d'URL donnés. */
@@ -46,6 +47,7 @@ export default function ScreenCatalog({ initialData }: { initialData?: CatalogIn
   const [priceRange, setPriceRange] = useState([0, 0]);
   const [moqFilter, setMoqFilter] = useState(initialData?.filters.moq ?? "all");
   const [groupOnly, setGroupOnly] = useState(initialData?.filters.groupOnly ?? false);
+  const [zone, setZone] = useState(initialData?.filters.zone ?? '');
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [minSave, setMinSave] = useState(0);
   const [sort, setSort] = useState("popular");
@@ -61,7 +63,7 @@ export default function ScreenCatalog({ initialData }: { initialData?: CatalogIn
 
   // Charge une page catalogue (params serveur : recherche, catégorie, tri, groupes)
   const loadPage = useCallback(async (p: number, gen: number, replace: boolean) => {
-    const params = buildCatalogParams(p, { cat, q: queryDeb, moq: moqFilter, groupOnly, sort });
+    const params = buildCatalogParams(p, { cat, q: queryDeb, moq: moqFilter, groupOnly, sort, zone });
 
     const response = await fetch(`/api/catalog/products?${params}`);
     if (!response.ok) throw new Error('Le catalogue est temporairement indisponible. Vos filtres sont conservés.');
@@ -80,7 +82,7 @@ export default function ScreenCatalog({ initialData }: { initialData?: CatalogIn
     setTotal(t);
     setHasMore(res?.pagination?.hasMore ?? false);
     setPage(p);
-  }, [cat, queryDeb, groupOnly, sort, moqFilter]);
+  }, [cat, queryDeb, groupOnly, sort, moqFilter, zone]);
 
   // (Re)chargement initial + à chaque changement de filtre côté serveur
   useEffect(() => {
@@ -139,6 +141,7 @@ export default function ScreenCatalog({ initialData }: { initialData?: CatalogIn
     // « lot » = produits vendus par lots (lot minimum > 1), aligné sur l'API
     setMoqFilter(f.moq);
     setGroupOnly(f.groupOnly);
+    setZone(f.zone);
   }, [searchParams]);
 
   // Plage de prix réelle du catalogue (le slider suit le max observé)
@@ -310,7 +313,7 @@ export default function ScreenCatalog({ initialData }: { initialData?: CatalogIn
   // Catalogue réellement vide (aucune recherche ni filtre serveur) : proposer la
   // seule action utile (sourcing). Avec une recherche/filtre sans résultat, on
   // garde la vue normale : barre de recherche effaçable + état « aucun résultat ».
-  const hasServerFilter = !!queryDeb || cat !== 'Tous' || groupOnly || moqFilter !== 'all';
+  const hasServerFilter = !!queryDeb || cat !== 'Tous' || groupOnly || moqFilter !== 'all' || !!zone;
   if (CATALOG.length === 0 && !hasServerFilter) {
     return (
       <div className="mx-auto flex max-w-md flex-col items-center px-6 py-20 text-center">
@@ -328,6 +331,8 @@ export default function ScreenCatalog({ initialData }: { initialData?: CatalogIn
     );
   }
 
+  const activeZone = zone ? getZoneBySlug(zone) : undefined;
+
   return (
     <>
       <div className="min-h-full bg-slate-50 dark:bg-slate-950">
@@ -337,6 +342,13 @@ export default function ScreenCatalog({ initialData }: { initialData?: CatalogIn
         <div className="sticky top-[var(--mkt-header-h,0px)] z-20 border-b border-slate-200 bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-950/95">
           <div className="mx-auto max-w-6xl px-4 py-2.5 md:px-6 md:py-3">
             <div className="flex flex-wrap items-center gap-2 md:flex-nowrap md:gap-3">
+              {activeZone && (
+                <div className="flex min-w-0 flex-1 basis-full items-center gap-2 rounded-xl bg-violet-50 px-3 py-2 dark:bg-violet-950/40 md:basis-auto">
+                  <activeZone.Icon size={14} className="flex-shrink-0 text-violet-700 dark:text-violet-400"/>
+                  <span className="min-w-0 flex-1 truncate text-[12px] font-semibold text-violet-800 dark:text-violet-300">{activeZone.title} — {activeZone.subtitle}</span>
+                  <button onClick={() => router.push('/produits')} aria-label="Quitter la zone" className="grid h-6 w-6 flex-shrink-0 place-items-center rounded-full text-violet-700 hover:bg-violet-100 dark:text-violet-300 dark:hover:bg-violet-900/60"><Icon name="x" size={12}/></button>
+                </div>
+              )}
               {query && (
                 <div className="flex min-w-0 flex-1 basis-full items-center gap-2 rounded-xl bg-emerald-50 px-3 py-2 dark:bg-emerald-950/40 md:basis-auto">
                   <Icon name="search" size={14} className="flex-shrink-0 text-emerald-700 dark:text-emerald-400"/>

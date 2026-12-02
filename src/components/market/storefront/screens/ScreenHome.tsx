@@ -4,12 +4,13 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
-  ArrowRight, Boxes, Camera, Flame, History, LayoutGrid, MessageCircle, PackageCheck, Route, ShieldCheck, Sparkles, Store, Truck,
+  ArrowRight, Boxes, Camera, Compass, Flame, History, LayoutGrid, MessageCircle, PackageCheck, Route, ShieldCheck, Sparkles, Store, Truck,
   type LucideIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { brandWhatsAppUrl } from '@/lib/branding';
 import { SOURCING_LINK } from '@/lib/market/promo-slides';
+import ZoneGrid from '../ZoneGrid';
 import { formatFcfa } from '../formatFcfa';
 import { useSourcingModal } from '../SourcingModalContext';
 import { ProductCard } from '../ProductCard';
@@ -269,6 +270,12 @@ export default function ScreenHome({ initialData }: { initialData?: HomeData | n
                 {featuredCategories.map((category, index) => <CategoryTile key={category.key} category={category} index={index} />)}
               </div>
             ) : <p className="py-3 text-sm text-zinc-500 dark:text-zinc-400">{failures.includes('Catégories') ? 'Les catégories n’ont pas pu être chargées.' : 'Aucune catégorie disponible pour le moment.'}</p>}
+          </section>
+
+          <section aria-labelledby="home-zones">
+            <SectionHeader id="home-zones" title="Nos univers" subtitle="Des sélections rassemblées par passion" icon={Compass}
+              tone="bg-gradient-to-br from-violet-600 to-fuchsia-500 text-white" />
+            <ZoneGrid />
           </section>
 
           {deals.length > 0 && (

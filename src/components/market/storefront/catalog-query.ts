@@ -13,7 +13,7 @@ export const SORT_MAP: Record<string, string> = {
 export const MOQ_BUCKETS = ['lot', '1-4', '5-9', '10-24', '25+'];
 export const MOQ_LOWER_BOUND: Record<string, number> = { '5-9': 5, '10-24': 10, '25+': 25 };
 
-export type CatalogFilters = { cat: string; q: string; moq: string; groupOnly: boolean; sort: string };
+export type CatalogFilters = { cat: string; q: string; moq: string; groupOnly: boolean; sort: string; zone: string };
 
 /** Filtres d'entrée lus dans l'URL : ?cat=<slug> (ou ?category=), ?q=, ?moq=<bucket>, ?groupe=1 */
 export function filtersFromParams(get: (key: string) => string | null | undefined): CatalogFilters {
@@ -24,6 +24,7 @@ export function filtersFromParams(get: (key: string) => string | null | undefine
     moq: moq && MOQ_BUCKETS.includes(moq) ? moq : 'all',
     groupOnly: get('groupe') === '1',
     sort: 'popular',
+    zone: (get('zone') || '').toLowerCase(),
   };
 }
 
@@ -36,6 +37,7 @@ export function buildCatalogParams(page: number, f: CatalogFilters): URLSearchPa
     sortBy: SORT_MAP[f.sort] || 'rating-desc',
   });
   if (f.q) params.set('q', f.q);
+  if (f.zone) params.set('zone', f.zone);
   if (f.cat !== 'Tous') params.set('category', f.cat);
   if (f.groupOnly) params.set('onlyGroupBuy', '1');
   // Lot minimum : borne basse appliquée côté serveur (pagination juste),
