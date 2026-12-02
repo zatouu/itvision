@@ -123,7 +123,7 @@ export function HomeHeroCarousel({ slides, onSourcing }: HomeHeroCarouselProps) 
             className="absolute right-3 top-1/2 hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-zinc-900 shadow-lg hover:bg-white md:grid">
             <ChevronRight size={22} />
           </button>
-          <div className="mt-2 flex justify-center gap-1">
+          <div className="pointer-events-auto absolute bottom-2.5 left-1/2 z-10 flex -translate-x-1/2 gap-1 rounded-full bg-black/15 px-1 backdrop-blur-sm">
             {slides.map((slide, index) => (
               <button key={slide.id} type="button" onClick={() => navigate(index)}
                 aria-label={`Afficher le slide ${index + 1}`} aria-current={index === active ? 'true' : undefined}
