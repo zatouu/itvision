@@ -192,6 +192,7 @@ export const API_RULES: RouteRule[] = [
   // ── Marketplace DDM+ ──
   { prefix: '/api/market', domain: 'market', access: 'public' },
   { prefix: '/api/account', domain: 'market', access: 'auth' },
+  { prefix: '/api/catalog/compare-external', domain: 'market', access: 'public', note: 'Comparaison externe « vous l\'avez vu ailleurs ? » — extraction SSRF-safe + matching visuel, rate-limité, persiste ExternalPriceObservation' },
   { prefix: '/api/catalog', domain: 'market', access: 'public' },
   { prefix: '/api/products', domain: 'market', access: 'public' },
   { prefix: '/api/promo', domain: 'market', access: 'public' },
@@ -327,6 +328,7 @@ export const MODEL_DOMAINS: Record<string, Domain> = {
   PromoSlide: 'market',
   PromoCode: 'market',
   ExternalSearchLog: 'market',
+  ExternalPriceObservation: 'market',
   VisibilityDispatch: 'market',
   NewsletterSubscriber: 'market',
   AmbassadorCommission: 'market',

@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { formatFcfa } from './formatFcfa';
@@ -8,7 +7,8 @@ import { Card } from './Card';
 import { Badge } from './Badge';
 import { Icon } from './Icon';
 import { CardImage } from './CardImage';
-import { useWishlist, useCompare } from './useWishlist';
+import { useWishlist } from './useWishlist';
+import { getMarketAnchor } from './data-mappers';
 import type { Product } from './types';
 
 export type ProductCardSize = 'sm' | 'lg';
@@ -39,18 +39,18 @@ export function ProductCard({
   onQuickAdd,
 }: ProductCardProps) {
   const { isFavorite, toggle: toggleFavorite } = useWishlist();
-  const { isCompared, toggle: toggleCompare, max: compareMax } = useCompare();
-  const [compareFull, setCompareFull] = useState(false);
 
   const category = product.cat || product.category || '';
   const moq = product.moq ?? product.minOrderQty ?? 1;
   // basePrice ne vaut que s'il s'agit d'une référence réellement inférieure
   // (meilleur palier / prix groupe) — sinon aucun prix barré.
   const bestPrice = product.basePrice > 0 && product.basePrice < product.price ? product.basePrice : 0;
+  // Ancre marché sur base homogène : le prix marché (livré) est comparé au
+  // total livré DDM, pas au prix hors transport — sinon la remise est gonflée.
+  const marketAnchor = getMarketAnchor(product.marketPriceFcfa, product.price, product.deliveredTotal);
   const savePct = product.save && product.save > 0 ? product.save : 0;
   const availability = product.availabilityStatus ? AVAILABILITY[product.availabilityStatus] : undefined;
   const favorite = isFavorite(product.id);
-  const compared = isCompared(product.id);
   const isLg = size === 'lg';
   // Produits à variantes inclus : l'ajout rapide prend la variante par défaut (la moins chère)
     const quickAddable = !!onQuickAdd && product.availabilityStatus !== 'out_of_stock';
@@ -106,27 +106,6 @@ export function ProductCard({
             type="button"
             onClick={(e) => {
               e.stopPropagation();
-              if (!toggleCompare(product.id)) {
-                setCompareFull(true);
-                window.setTimeout(() => setCompareFull(false), 2400);
-              }
-            }}
-            className={cn(
-              'grid h-8 w-8 place-items-center rounded-full shadow-sm transition-colors',
-              compared
-                ? 'bg-violet-600 text-white'
-                : 'bg-white/95 text-slate-700 hover:bg-white dark:bg-slate-900/95 dark:text-slate-300 dark:hover:bg-slate-900'
-            )}
-            aria-label={compared ? 'Retirer du comparateur' : 'Ajouter au comparateur'}
-            aria-pressed={compared}
-            title={compared ? 'Retirer du comparateur' : 'Comparer'}
-          >
-            <Icon name="barChart" size={14} />
-          </button>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
               toggleFavorite(product.id);
             }}
             className={cn(
@@ -141,12 +120,6 @@ export function ProductCard({
             <Icon name="heart" size={14} className={favorite ? 'fill-current' : undefined} />
           </button>
         </div>
-
-        {compareFull && (
-          <span className="absolute inset-x-2 bottom-11 rounded-lg bg-slate-900/90 px-2 py-1 text-center text-[11px] font-semibold text-white">
-            Comparateur plein ({compareMax} max)
-          </span>
-        )}
       </div>
 
       <div className={cn('flex min-w-0 flex-1 flex-col p-2.5 [overflow-wrap:anywhere]', isLg && 'md:p-3')}>
@@ -186,6 +159,11 @@ export function ProductCard({
           <p className={cn('mt-1 text-[11px] font-semibold', availability.tone)}>{availability.label}</p>
         ) : null}
 
+        {marketAnchor && (
+          <p className="mt-1 text-[10px] text-slate-400 dark:text-slate-500">
+            Marché <span className="font-semibold line-through tabular-nums">{formatFcfa(marketAnchor.anchorPrice)}</span>
+          </p>
+        )}
         <div className="mt-1.5 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
           <span
             className={cn(

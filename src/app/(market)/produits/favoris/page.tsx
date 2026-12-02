@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, Trash2, ShoppingCart, BarChart3, Heart } from 'lucide-react'
+import { ArrowLeft, Trash2, ShoppingCart, Heart } from 'lucide-react'
 import RetryNotice from '@/components/market/storefront/RetryNotice'
 import { mapCatalogItem } from '@/components/market/storefront/data-mappers'
 import { useQuickAdd } from '@/components/market/storefront/useQuickAdd'
@@ -93,12 +93,6 @@ export default function WishlistPage() {
     choices.forEach(quickAdd)
   }
 
-  function compare() {
-    if (selected.length < 2 || selected.length > 3) return
-    try { localStorage.setItem('compare:ids', selected.join(',')); window.dispatchEvent(new CustomEvent('compare:updated')) } catch {}
-    router.push(`/produits/compare?${new URLSearchParams({ ids: selected.join(',') })}`)
-  }
-
   return <div className="min-h-screen bg-zinc-50 pb-28 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
       <Link href="/produits" className="inline-flex min-h-11 items-center gap-2 text-sm"><ArrowLeft size={18} aria-hidden="true"/>Catalogue</Link>
@@ -109,7 +103,6 @@ export default function WishlistPage() {
         {ids.length > 0 && <div className="my-5 flex flex-wrap items-center gap-3 border-y border-zinc-200 py-4 dark:border-zinc-800">
           <label className="inline-flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" disabled={removing || products.length === 0} checked={products.length > 0 && selected.length === products.length} onChange={event => setSelected(event.target.checked ? products.map(product => product.id) : [])} className="h-5 w-5 accent-emerald-700"/>Tout sélectionner</label>
           {selected.length > 0 && <><button disabled={removing} onClick={addSelected} className={buttonClass}><ShoppingCart size={18} aria-hidden="true"/>Ajouter la sélection</button>
-          <button disabled={selected.length < 2 || selected.length > 3} onClick={compare} className={buttonClass}><BarChart3 size={18} aria-hidden="true"/>Comparer</button>
           <button disabled={removing} onClick={() => setPendingRemoval(selected)} className={buttonClass}><Trash2 size={18} aria-hidden="true"/>Retirer la sélection</button></>}
           <button disabled={removing} title="Vider la liste" aria-label="Vider la liste" onClick={() => setPendingRemoval(ids)} className={`${buttonClass} ml-auto text-red-700 dark:text-red-300`}><Trash2 size={18} aria-hidden="true"/></button>
         </div>}

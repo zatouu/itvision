@@ -22,7 +22,6 @@ export default function PageVisitTracker() {
       '/': 'Accueil',
       '/produits': 'Catalogue Produits',
       '/produits/favoris': 'Favoris',
-      '/produits/compare': 'Comparaison',
       '/admin': 'Dashboard Admin',
       '/admin/devis': 'Gestion Devis',
       '/admin/clients': 'Gestion Clients',

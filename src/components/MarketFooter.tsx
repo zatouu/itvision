@@ -17,7 +17,6 @@ const columns = [
       ['Comment ça marche', '/comment-ca-marche'],
       ['Tarification', '/tarification'],
       ['Favoris', '/produits/favoris'],
-      ['Comparer', '/produits/compare'],
     ],
   },
   {

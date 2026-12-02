@@ -6,7 +6,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import {
   Menu, X, Package, Users, Heart,
   Home, Store, Truck, Gem,
-  BarChart3, LayoutDashboard
+  LayoutDashboard
 } from 'lucide-react'
 import MarketAuthButton from './MarketAuthButton'
 import { useMarketAuth } from '@/hooks/useMarketAuth'
@@ -25,7 +25,6 @@ export default function MarketHeader() {
   const [searchQuery, setSearchQuery] = useState('')
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const [cartCount, setCartCount] = useState(0)
-  const [compareCount, setCompareCount] = useState(0)
   const [grainsBalance, setGrainsBalance] = useState<number | null>(null)
   const menuRef = useRef<HTMLDivElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
@@ -53,17 +52,13 @@ export default function MarketHeader() {
   }, [])
 
   useEffect(() => {
-    const syncCartAndCompare = () => {
+    const syncCart = () => {
       try {
         const cartRaw = localStorage.getItem('cart:items')
         const cartItems = cartRaw ? JSON.parse(cartRaw) : []
         setCartCount(cartItems.reduce((s: number, i: any) => s + (i.qty || 1), 0))
-
-        const compareRaw = localStorage.getItem('compare:ids')
-        setCompareCount(compareRaw ? compareRaw.split(',').filter(Boolean).length : 0)
       } catch {
         setCartCount(0)
-        setCompareCount(0)
       }
     }
 
@@ -82,18 +77,16 @@ export default function MarketHeader() {
       }
     }
 
-    syncCartAndCompare()
+    syncCart()
     syncGrains()
 
-    window.addEventListener('cart:updated', syncCartAndCompare)
-    window.addEventListener('compare:updated', syncCartAndCompare)
+    window.addEventListener('cart:updated', syncCart)
     window.addEventListener('grains:updated', syncGrains)
-    window.addEventListener('storage', syncCartAndCompare)
+    window.addEventListener('storage', syncCart)
     return () => {
-      window.removeEventListener('cart:updated', syncCartAndCompare)
-      window.removeEventListener('compare:updated', syncCartAndCompare)
+      window.removeEventListener('cart:updated', syncCart)
       window.removeEventListener('grains:updated', syncGrains)
-      window.removeEventListener('storage', syncCartAndCompare)
+      window.removeEventListener('storage', syncCart)
     }
   }, [])
 
@@ -167,19 +160,6 @@ export default function MarketHeader() {
           </Link>
           <NotificationCenter />
           <CartIcon count={cartCount} />
-          {compareCount > 0 && (
-            <Link
-              href="/produits/compare"
-              className="relative rounded-xl p-2 text-gray-500 hover:bg-gray-50 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-slate-800 dark:hover:text-white transition-colors"
-              title="Comparer"
-              aria-label="Comparer"
-            >
-              <BarChart3 className="h-5 w-5" />
-              <span className="absolute -top-1.5 -right-1.5 text-[11px] leading-none bg-violet-600 text-white px-1.5 py-0.5 rounded-full shadow">
-                {compareCount}
-              </span>
-            </Link>
-          )}
           <Link
             href="/grains"
             className="flex items-center gap-1.5 rounded-lg border border-violet-200/60 dark:border-violet-900/60 bg-violet-50/50 dark:bg-violet-950/30 px-2.5 py-1.5 text-xs font-medium text-violet-700 dark:text-violet-400 hover:bg-violet-100/60 dark:hover:bg-violet-950/50 transition-colors whitespace-nowrap"
@@ -204,18 +184,6 @@ export default function MarketHeader() {
         <div className="flex shrink-0 items-center gap-1 xl:hidden">
           <NotificationCenter />
           <CartIcon count={cartCount} />
-          {compareCount > 0 && (
-            <Link
-              href="/produits/compare"
-              className="relative rounded-xl p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-slate-800 dark:hover:text-white transition-colors"
-              aria-label="Comparer"
-            >
-              <BarChart3 className="h-5 w-5" />
-              <span className="absolute -top-1.5 -right-1.5 text-[11px] leading-none bg-violet-600 text-white px-1.5 py-0.5 rounded-full shadow">
-                {compareCount}
-              </span>
-            </Link>
-          )}
           <button
             ref={buttonRef}
             aria-label={isMenuOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
@@ -291,16 +259,6 @@ export default function MarketHeader() {
               <Heart className="h-4 w-4" />
               Favoris
             </Link>
-            {compareCount > 0 && (
-              <Link
-                href="/produits/compare"
-                onClick={() => setIsMenuOpen(false)}
-                className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:text-gray-200 dark:hover:bg-slate-800"
-              >
-                <BarChart3 className="h-4 w-4" />
-                Comparer <span className="ml-auto text-[11px] bg-violet-600 text-white px-1.5 py-0.5 rounded-full">{compareCount}</span>
-              </Link>
-            )}
 
             <Link
               href="/grains"

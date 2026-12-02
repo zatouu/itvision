@@ -512,6 +512,7 @@ export async function GET(request: NextRequest) {
          hasVariants: Array.isArray(product.variantGroups) && product.variantGroups.length > 0,
          // Backwards compat for older consumers
          price: pricing.salePrice ?? product.price ?? product.baseCost ?? null,
+         marketPriceFcfa: typeof product.marketPriceFcfa === 'number' && product.marketPriceFcfa > 0 ? product.marketPriceFcfa : null,
          weightKg,
          volumeM3,
          // Note: Les informations de sourcing et prix source ne sont pas exposées au public

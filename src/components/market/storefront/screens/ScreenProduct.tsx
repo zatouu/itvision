@@ -22,12 +22,19 @@ import { ReviewForm } from '../ReviewForm';
 import RetryNotice from '../RetryNotice';
 import { useWishlist } from '../useWishlist';
 import { useSourcingModal } from '../SourcingModalContext';
+import ExternalCompare from '../ExternalCompare';
+import SimilarCompareTable from '../SimilarCompareTable';
 import { recordProductView } from '../recently-viewed';
-import { addToCart, loadCart, mapProductDetail, productSelection } from '../data-mappers';
+import { addToCart, loadCart, mapProductDetail, productSelection, getMarketAnchor } from '../data-mappers';
 import type { CartItem, Product, PriceTier, ShippingMode } from '../types';
 import type { CartQuote } from '@/lib/pricing/quote-cart';
 import { firstImage } from '@/lib/media';
 
+const positiveNumber = (value: unknown): number | null =>
+  typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null;
+
+const countNumber = (value: unknown): number =>
+  typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0;
 
 export default function ScreenProduct() {
   const router = useRouter();
@@ -77,27 +84,45 @@ export default function ScreenProduct() {
           if (mapped) mapped.rating = revRes?.success ? revRes.stats?.avgRating || 0 : 0;
           setPRODUCT(mapped);
           if (Array.isArray(res?.similar)) {
-            setSIMILAR(res.similar.map((s: any) => ({
-              id: String(s.id || s._id),
-              name: s.name || 'Produit',
-              rating: s.sellerRating || s.rating || 0,
-              reviews: s.reviewCount || 0,
-              images: [s.image || '/placeholder.svg'],
-              price: s.priceAmount || s.price || 0,
-              basePrice: s.priceAmount || s.price || 0,
-              minOrderQty: s.moq || 1,
-              priceTiers: [],
-              variants: [],
-              specs: [],
-              shipping: { origin: 'Guangzhou, Chine', modes: [] },
-              cat: s.category || 'Catalogue',
-              category: s.category,
-              img: s.image || '/placeholder.svg',
-              image: s.image,
-              save: 0,
-              hasGroup: false,
-              verified: false,
-            })) as Product[]);
+            setSIMILAR(res.similar.map((s: any) => {
+              const price = positiveNumber(s.priceAmount) ?? positiveNumber(s.pricing?.salePrice) ?? positiveNumber(s.price) ?? 0;
+              const minOrderQty = positiveNumber(s.minOrderQty) ?? positiveNumber(s.moq) ?? 1;
+              const availabilityStatus = typeof s.availabilityStatus === 'string'
+                ? s.availabilityStatus
+                : typeof s.availability === 'string'
+                  ? s.availability
+                  : typeof s.availability?.status === 'string'
+                    ? s.availability.status
+                    : undefined;
+              return {
+                id: String(s.id || s._id),
+                name: s.name || 'Produit',
+                rating: countNumber(s.rating ?? s.sellerRating),
+                reviews: countNumber(s.reviewCount),
+                reviewCount: countNumber(s.reviewCount),
+                images: [s.image || '/placeholder.svg'],
+                price,
+                basePrice: price,
+                minOrderQty,
+                moq: minOrderQty,
+                priceTiers: [],
+                variants: [],
+                specs: [],
+                shipping: { origin: 'Guangzhou, Chine', modes: [] },
+                cat: s.category || 'Catalogue',
+                category: s.category,
+                img: s.image || '/placeholder.svg',
+                image: s.image,
+                save: 0,
+                hasGroup: false,
+                verified: false,
+                availabilityStatus,
+                marketPriceFcfa: positiveNumber(s.marketPriceFcfa) ?? undefined,
+                marketPriceSource: typeof s.marketPriceSource === 'string' ? s.marketPriceSource : undefined,
+                deliveredTotal: positiveNumber(s.deliveredTotal),
+                deliveredDuration: typeof s.deliveredDuration === 'string' && s.deliveredDuration ? s.deliveredDuration : null,
+              };
+            }) as Product[]);
           }
         }
         if (revRes?.success) {
@@ -286,6 +311,46 @@ export default function ScreenProduct() {
     ? Math.round((1 - p.basePrice / p.price) * 100)
     : 0;
 
+  const shippingCandidates = (p.shipping.modes || []).filter((mode: ShippingMode) => mode.from > 0);
+  const referenceShipping = shippingCandidates.slice().sort((a, b) => a.from - b.from)[0] || null;
+  const currentDeliveredTotal = positiveNumber(p.deliveredTotal)
+    ?? (referenceShipping && p.price > 0 ? Math.round(p.price + referenceShipping.from) : null);
+  const currentDeliveredDuration = typeof p.deliveredDuration === 'string' && p.deliveredDuration
+    ? p.deliveredDuration
+    : referenceShipping
+      ? `${referenceShipping.label} ${referenceShipping.days}`
+      : null;
+  // Ancre marché sur base homogène : le prix marché (livré) est comparé au
+  // total livré DDM de référence — jamais au prix hors transport, sinon la
+  // remise affichée est gonflée. Le prix barré reste le prix marché.
+  const marketAnchor = getMarketAnchor(p.marketPriceFcfa, p.price, currentDeliveredTotal);
+  const comparisonItems = [
+    {
+      id: String(p.id),
+      name: p.name,
+      image: firstImage(images) || '/placeholder.svg',
+      current: true,
+      price: p.price,
+      deliveredTotal: currentDeliveredTotal,
+      deliveredDuration: currentDeliveredDuration,
+      minOrderQty: p.minOrderQty,
+      rating: p.rating,
+      reviewCount,
+    },
+    ...SIMILAR.slice(0, 3).map(item => ({
+      id: String(item.id),
+      name: item.name,
+      image: firstImage(item.images) || item.image || item.img || '/placeholder.svg',
+      href: `/produits/${item.id}`,
+      price: item.price,
+      deliveredTotal: item.deliveredTotal ?? null,
+      deliveredDuration: item.deliveredDuration ?? null,
+      minOrderQty: item.minOrderQty ?? item.moq ?? 1,
+      rating: item.rating,
+      reviewCount: item.reviewCount ?? item.reviews ?? 0,
+    })),
+  ];
+
   const galleryBadges = (
     <>
       <div className="absolute left-3 top-3 flex flex-col gap-1.5">
@@ -447,6 +512,14 @@ export default function ScreenProduct() {
               <div>
                 <section aria-label="Configuration et achat" className="border-b border-slate-200 p-4 dark:border-slate-800 lg:px-0 lg:pt-0">
 
+                  {marketAnchor && (
+                    <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px]">
+                      <span className="text-slate-500 dark:text-slate-400">
+                        Constaté au marché : <span className="font-semibold text-slate-400 line-through tabular-nums dark:text-slate-500">{formatFcfa(marketAnchor.anchorPrice)}</span>
+                      </span>
+                      <span className="rounded-full bg-emerald-50 px-1.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">−{marketAnchor.savingsPercent} %</span>
+                    </div>
+                  )}
                   <div className="flex flex-wrap items-baseline gap-2 [overflow-wrap:anywhere]">
                     <span className="max-w-full text-2xl font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums">{p.requiresQuote || currentUnit <= 0 ? 'Sur devis' : formatFcfa(currentUnit)}</span>
                     {currentUnit < baseUnit && (
@@ -561,6 +634,7 @@ export default function ScreenProduct() {
                       <Button variant="ghost" size="md" className="min-w-0 !h-auto min-h-11 !whitespace-normal" onClick={() => window.open(brandWhatsAppUrl(undefined, `Bonjour, j'ai une question sur ${p.name} (ref: ${p.id})`), '_blank')}><Icon name="whatsapp" size={16}/>Question</Button>
                     </div>
                   </div>
+                  <ExternalCompare productName={p.name} />
                   <ProductShippingEstimate key={`${p.id}:${qty}:${[...variantIds].sort().join(',')}`} productId={p.id} qty={qty} variantIds={variantIds} disabled={!!purchaseBlocked || qty < 1} />
                   {p.availabilityNote && <p className="mt-3 text-xs text-slate-600 dark:text-slate-400">{p.availabilityNote}</p>}
                   <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 border-t border-slate-200 pt-3 text-sm dark:border-slate-800">
@@ -735,6 +809,10 @@ export default function ScreenProduct() {
           {SIMILAR.length > 0 && (
             <div className="mt-2 md:mt-6">
               <Section title="Produits similaires" className="py-4 bg-white dark:bg-slate-900 md:bg-transparent md:dark:bg-transparent md:py-0">
+                <div className="mb-5">
+                  <h3 className="mb-2 text-sm font-bold text-slate-900 dark:text-white md:text-base">Comparer avec des produits similaires</h3>
+                  <SimilarCompareTable items={comparisonItems} />
+                </div>
                 <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
                   {SIMILAR.slice(0, 4).map((r) => (
                     <ProductCard key={r.id} product={r} size="lg" href={`/produits/${r.id}`} onClick={() => router.push(`/produits/${r.id}`)} />

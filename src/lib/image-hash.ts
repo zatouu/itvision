@@ -31,11 +31,20 @@ export interface ComputeEmbeddingResult {
   hashHex: string
 }
 
+export interface ComputeEmbeddingOptions {
+  /**
+   * Plafond de pixels en entrée (protection bombe de décompression) — passé à
+   * sharp limitInputPixels, avec décodage strict (failOn 'error') pour les
+   * entrées hostiles. Sans l'option : comportement historique tolérant.
+   */
+  maxInputPixels?: number
+}
+
 /**
  * Calcule l'embedding visuel d'une image fournie sous forme de Buffer ou d'URL distante.
  * Throws si l'image est invalide ou trop petite.
  */
-export async function computeImageEmbedding(input: Buffer | string): Promise<ComputeEmbeddingResult> {
+export async function computeImageEmbedding(input: Buffer | string, opts?: ComputeEmbeddingOptions): Promise<ComputeEmbeddingResult> {
   let buffer: Buffer
   if (typeof input === 'string') {
     buffer = await fetchImageBuffer(input)
@@ -44,7 +53,10 @@ export async function computeImageEmbedding(input: Buffer | string): Promise<Com
   }
 
   // Sharp gère JPEG/PNG/WebP/GIF/AVIF nativement
-  const img = sharp(buffer, { failOn: 'none' }).rotate() // auto-orient via EXIF
+  const img = sharp(buffer, {
+    failOn: opts?.maxInputPixels ? 'error' : 'none',
+    ...(opts?.maxInputPixels ? { limitInputPixels: opts.maxInputPixels } : {}),
+  }).rotate() // auto-orient via EXIF
   const meta = await img.metadata()
   if (!meta.width || !meta.height) {
     throw new Error('Image illisible (métadonnées manquantes)')

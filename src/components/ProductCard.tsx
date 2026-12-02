@@ -33,8 +33,6 @@ export interface ProductCardProps {
   isNew?: boolean
   isPopular?: boolean
   createdAt?: string
-  onCompareToggle?: (productId: string, isSelected: boolean) => void
-  isComparing?: boolean
   isImported?: boolean // Produit importé (sans exposer les détails source)
   condition?: 'new' | 'used' | 'refurbished'
   // Données physiques pour le calcul transport
@@ -87,8 +85,6 @@ export default function ProductCard({
   isNew = false,
   isPopular = false,
   createdAt,
-  onCompareToggle,
-  isComparing = false,
   isImported = false,
   condition = 'new',
   unitWeightKg,

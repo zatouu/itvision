@@ -19,6 +19,51 @@ import { firstImage, isDisplayableMediaUrl } from '@/lib/media';
 const positiveOrUndefined = (value: unknown): number | undefined =>
   typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : undefined;
 
+/** Total livré le moins cher parmi les options de transport calculées serveur. */
+function cheapestShippingTotal(shippingOptions: unknown): number | null {
+  if (!Array.isArray(shippingOptions)) return null;
+  let best: number | null = null;
+  for (const opt of shippingOptions as any[]) {
+    const total = typeof opt?.total === 'number' && Number.isFinite(opt.total) && opt.total > 0 ? opt.total : null;
+    if (total !== null && (best === null || total < best)) best = total;
+  }
+  return best;
+}
+
+/**
+ * Ancre « prix marché » honnête. Le prix de référence relevé à Dakar
+ * (marketPriceFcfa) est un prix unitaire LIVRÉ — la comparaison doit donc se
+ * faire contre le total livré DDM de référence (marchandise + frais +
+ * transport), jamais contre le prix hors transport : la remise serait gonflée.
+ *
+ * Entrées :
+ *  - marketPriceFcfa : prix marché relevé (livré) ;
+ *  - displayedPrice : prix affiché (tout compris hors transport) ;
+ *  - deliveredTotal : total livré DDM — deliveredTotal ou meilleure
+ *    shippingOption.total selon ce que la source expose.
+ *
+ * Base de comparaison : deliveredTotal si disponible, sinon le prix affiché
+ * seul — cas des produits en stock local sans options de transport (livraison
+ * locale ≈ ancre correcte). Retourne null si l'écart est < 5 % (ou défavorable)
+ * ou si aucune base homogène n'existe.
+ */
+export function getMarketAnchor(
+  marketPriceFcfa: number | null | undefined,
+  displayedPrice: number | null | undefined,
+  deliveredTotal: number | null | undefined
+): { anchorPrice: number; savings: number; savingsPercent: number } | null {
+  const market = typeof marketPriceFcfa === 'number' && Number.isFinite(marketPriceFcfa) && marketPriceFcfa > 0 ? marketPriceFcfa : null;
+  if (!market) return null;
+  const delivered = typeof deliveredTotal === 'number' && Number.isFinite(deliveredTotal) && deliveredTotal > 0 ? deliveredTotal : null;
+  const displayed = typeof displayedPrice === 'number' && Number.isFinite(displayedPrice) && displayedPrice > 0 ? displayedPrice : null;
+  const base = delivered ?? displayed;
+  if (!base) return null;
+  const savings = market - base;
+  const savingsPercent = Math.round((savings / market) * 100);
+  if (savingsPercent < 5) return null;
+  return { anchorPrice: market, savings, savingsPercent };
+}
+
 export function fmtDeadline(date: string | Date | null | undefined): string {
   if (!date) return '—';
   const d = new Date(date);
@@ -121,6 +166,17 @@ export function mapCatalogItem(p: any): Product {
     availabilityNote: p?.availability?.note || undefined,
     leadTimeDays: p?.availability?.leadTimeDays || undefined,
     hasVariants: !!p?.hasVariants,
+    marketPriceFcfa: positiveOrUndefined(p?.marketPriceFcfa),
+    marketPriceSource: typeof p?.marketPriceSource === 'string' ? p.marketPriceSource : undefined,
+    // Total livré de référence : meilleure option de transport calculée serveur
+    // (la liste expose pricing.shippingOptions), repli sur deliveredTotal direct.
+    deliveredTotal: (() => {
+      const cheapest = cheapestShippingTotal(p?.pricing?.shippingOptions);
+      const direct = typeof p?.deliveredTotal === 'number' && Number.isFinite(p.deliveredTotal) && p.deliveredTotal > 0 ? Math.round(p.deliveredTotal) : null;
+      const total = cheapest ?? direct;
+      return total !== null ? Math.round(total) : null;
+    })(),
+    deliveredDuration: typeof p?.deliveredDuration === 'string' && p.deliveredDuration ? p.deliveredDuration : null,
     includedFees: describeIncludedFees(p?.pricing) ?? undefined,
   };
 }
@@ -282,6 +338,13 @@ export function mapProductDetail(p: any, activeGroup?: any): Product {
     typeof p?.minOrderQty === 'number' && p.minOrderQty > 0
       ? p.minOrderQty
       : 1;
+  const bestShippingOption = Array.isArray(shippingOptions) && shippingOptions.length > 0
+    ? shippingOptions.reduce((best: any, option: any) => {
+        const total = typeof option?.total === 'number' && option.total > 0 ? option.total : Infinity;
+        const bestTotal = typeof best?.total === 'number' && best.total > 0 ? best.total : Infinity;
+        return total < bestTotal ? option : best;
+      }, null)
+    : null;
 
   return {
     id: p?._id || p?.id || '',
@@ -343,6 +406,14 @@ export function mapProductDetail(p: any, activeGroup?: any): Product {
     leadTimeDays: p?.availability?.leadTimeDays || undefined,
     weightEstimated: !!p?.logistics?.weightEstimated,
     hasVariants: Array.isArray(p?.variantGroups) && p.variantGroups.length > 0,
+    marketPriceFcfa: positiveOrUndefined(p?.marketPriceFcfa),
+    marketPriceSource: typeof p?.marketPriceSource === 'string' ? p.marketPriceSource : undefined,
+    deliveredTotal: positiveOrUndefined(p?.deliveredTotal) ?? positiveOrUndefined(bestShippingOption?.total) ?? null,
+    deliveredDuration: typeof p?.deliveredDuration === 'string' && p.deliveredDuration
+      ? p.deliveredDuration
+      : typeof bestShippingOption?.label === 'string' && bestShippingOption.label
+        ? bestShippingOption.label
+        : null,
     includedFees: describeIncludedFees(pricing) ?? undefined,
   };
 }

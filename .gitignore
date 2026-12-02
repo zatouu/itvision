@@ -93,3 +93,4 @@ data/agent-worker.pid
 .env.sentry-build-plugin
 .scrape-profile/
 data/scrape-1688/
+data/propositions-teyliom/

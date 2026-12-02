@@ -160,6 +160,10 @@ export const formatProductDetail = (
     minOrderQty: typeof product.minOrderQty === 'number' && product.minOrderQty > 0 ? product.minOrderQty : 1,
     // Prix wholesale B2B (activé à 5+ pcs ou compte Pro)
     b2bPrice: typeof product.b2bPrice === 'number' && product.b2bPrice > 0 ? product.b2bPrice : null,
+    // Prix de référence du marché sénégalais (relevés Dakar, comparaison externe)
+    marketPriceFcfa: typeof product.marketPriceFcfa === 'number' && product.marketPriceFcfa > 0 ? product.marketPriceFcfa : null,
+    marketPriceSource: product.marketPriceSource ?? null,
+    marketPriceUpdatedAt: product.marketPriceUpdatedAt ?? null,
     // Espace vendeur / storefront public
     sellerName: product.sellerName ?? null,
     sellerSlug: product.sellerSlug ?? null,
@@ -180,6 +184,10 @@ export const formatSimilarProducts = (
     const bestShipping = pricing.shippingOptions.length > 0
       ? pricing.shippingOptions.reduce((prev, current) => (prev.total <= current.total ? prev : current))
       : null
+    // Lot minimum par commande standard (MOQ) — même convention que la liste catalogue
+    const moq = typeof item.minOrderQty === 'number' && item.minOrderQty > 0 ? item.minOrderQty : 1
+    // Produits « sur devis » : aucun montant affichable (cohérent avec priceAmount)
+    const quoteOnly = item.requiresQuote ?? false
 
     return {
       id: String(item._id),
@@ -198,7 +206,31 @@ export const formatSimilarProducts = (
       availabilityStatus: item.stockStatus ?? 'preorder',
       availabilityLabel: pricing.availabilityLabel,
       shippingOptions: pricing.shippingOptions,
-      deliveryDays: bestShipping?.durationDays ?? item.leadTimeDays ?? null
+      deliveryDays: bestShipping?.durationDays ?? item.leadTimeDays ?? null,
+      // Prix de référence du marché sénégalais (relevés Dakar, comparaison externe)
+      marketPriceFcfa: typeof item.marketPriceFcfa === 'number' && item.marketPriceFcfa > 0 ? item.marketPriceFcfa : null,
+      marketPriceSource: item.marketPriceSource ?? null,
+      marketPriceUpdatedAt: item.marketPriceUpdatedAt ?? null,
+      // Comparaison Amazon-style : total livré de l'option de livraison la moins
+      // chère (marchandise + frais + transport) et son libellé de délai —
+      // même logique que la liste catalogue (shippingOptions de computeProductPricing).
+      deliveredTotal: !quoteOnly && bestShipping ? bestShipping.total : null,
+      deliveredDuration: bestShipping?.label ?? null,
+      minOrderQty: moq,
+      // Alias consommé par la fiche produit (ScreenProduct lit s.moq)
+      moq,
+      // Notes des avis publiés — injectées par la route (__rating/__reviewCount),
+      // null/0 quand la route ne les a pas calculées
+      rating: typeof item.__rating === 'number' ? item.__rating : null,
+      reviewCount: typeof item.__reviewCount === 'number' ? item.__reviewCount : 0,
+      // Même format que la liste catalogue expose
+      availability: {
+        status: item.stockStatus ?? 'preorder',
+        label: pricing.availabilityLabel,
+        note: pricing.availabilitySubLabel ?? item.availabilityNote ?? null,
+        stockQuantity: item.stockQuantity ?? 0,
+        leadTimeDays: item.leadTimeDays ?? null
+      }
     }
   })
 }

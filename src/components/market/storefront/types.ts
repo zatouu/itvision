@@ -109,6 +109,12 @@ export interface Product {
   /** Meilleure référence réellement inférieure (palier/groupe). 0 = aucune, pas de prix barré */
   basePrice: number;
   base?: number;
+  /** Prix constaté au marché sénégalais — référence honnête, jamais inventée */
+  marketPriceFcfa?: number;
+  marketPriceSource?: string;
+  /** Total « livré à Dakar » calculé serveur pour comparer les produits */
+  deliveredTotal?: number | null;
+  deliveredDuration?: string | null;
   minOrderQty: number;
   moq?: number;
   priceTiers: PriceTier[];

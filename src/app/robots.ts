@@ -19,7 +19,7 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
       rules: [{
         userAgent: '*',
         allow: '/',
-        disallow: [...PRIVATE_PATHS, '/corporate-produits', '/market/compte', '/precommande/', '/produits/compare', '/produits/favoris'],
+        disallow: [...PRIVATE_PATHS, '/corporate-produits', '/market/compte', '/precommande/', '/produits/favoris'],
       }],
       sitemap: `${MARKET_SITE_URL}/sitemap.xml`,
       host: MARKET_SITE_URL,
