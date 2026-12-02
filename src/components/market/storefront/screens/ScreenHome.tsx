@@ -325,10 +325,10 @@ export default function ScreenHome({ initialData }: { initialData?: HomeData | n
               </Link>
             </div>
             {liveGroups.length > 0 ? (
-              <Rail className={cn('relative lg:mx-0 lg:grid lg:overflow-visible lg:px-0', GROUP_GRID[Math.min(liveGroups.length, 6)])}>
+              <Rail className={cn('relative lg:mx-0 lg:grid lg:justify-center lg:overflow-visible lg:px-0', GROUP_GRID[Math.min(liveGroups.length, 6)])}>
                 {liveGroups.map(group => (
                   <GroupCard key={group.id} group={group} onClick={() => router.push(`/achats-groupes/${group.id}`)}
-                    className="w-[46%] min-w-[156px] max-w-[220px] shrink-0 snap-start lg:w-auto lg:min-w-0 lg:max-w-none" />
+                    className="w-[46%] min-w-[156px] max-w-[220px] shrink-0 snap-start lg:w-full lg:min-w-0 lg:max-w-[340px]" />
                 ))}
               </Rail>
             ) : (
