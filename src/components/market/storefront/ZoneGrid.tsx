@@ -78,18 +78,17 @@ function ZoneMiniCard({ zone, stats, index }: { zone: CatalogZone; stats?: ZoneS
       )}
     >
       <span className="min-w-0 flex-1 pl-0.5">
-        <span className="flex items-center gap-1 text-[13px] font-extrabold leading-tight">
-          <zone.Icon size={13} aria-hidden className="shrink-0" />
-          <span className="truncate">{zone.title}</span>
+        <span className="flex items-start gap-1 text-[13px] font-extrabold leading-tight">
+          <zone.Icon size={13} aria-hidden className="mt-0.5 shrink-0" />
+          <span className="line-clamp-2">{zone.title}</span>
         </span>
-        <span className="mt-0.5 block truncate text-[10px] font-medium text-white/80">{zone.subtitle}</span>
         <span className="mt-1 flex items-center gap-1 text-[10px] font-bold text-white/95">
           {stats && stats.total > 0 ? `${stats.total} produit${stats.total > 1 ? 's' : ''}` : 'Explorer'}
           <ArrowRight size={10} aria-hidden className="transition-transform group-hover:translate-x-0.5" />
         </span>
       </span>
       {/* Vignettes superposées — flottement continu décalé, éclosion au survol */}
-      <span className="relative flex h-14 w-[72px] shrink-0 items-center" aria-hidden>
+      <span className="relative flex h-12 w-[58px] shrink-0 items-center" aria-hidden>
         {images.length === 0 && (
           <zone.Icon size={26} strokeWidth={1.4} className="ml-auto mr-2 text-white/40" />
         )}
@@ -97,8 +96,8 @@ function ZoneMiniCard({ zone, stats, index }: { zone: CatalogZone; stats?: ZoneS
           <span
             key={src}
             className={cn(
-              'zone-float absolute right-0 h-12 w-12 overflow-hidden rounded-xl bg-white shadow-md transition-transform duration-300',
-              i === 0 ? 'z-10 -rotate-6 group-hover:-rotate-12 group-hover:-translate-x-2' : 'translate-x-[-14px] rotate-6 group-hover:rotate-12',
+              'zone-float absolute right-0 h-11 w-11 overflow-hidden rounded-xl bg-white shadow-md transition-transform duration-300',
+              i === 0 ? 'z-10 -rotate-6 group-hover:-rotate-12 group-hover:-translate-x-1.5' : 'translate-x-[-12px] rotate-6 group-hover:rotate-12',
             )}
             style={{ '--float-delay': `${(index * 0.7 + i * 1.3).toFixed(1)}s` } as CSSProperties}
           >
