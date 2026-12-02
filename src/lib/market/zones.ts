@@ -20,7 +20,7 @@ export const CATALOG_ZONES: CatalogZone[] = [
     slug: 'espace-iot',
     title: 'Espace IoT',
     subtitle: 'Maison connectée & objets smart',
-    keywords: ['tuya', 'zigbee', 'smart life', 'connecté', 'connectée', 'domotique', 'connecte'],
+    keywords: ['tuya', 'zigbee', 'smart life', 'domotique'],
     categories: ['domotique'],
     Icon: Cpu,
     gradient: 'from-cyan-600 via-sky-600 to-blue-700',
