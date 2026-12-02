@@ -37,7 +37,7 @@ const HOW_STEPS: { icon: LucideIcon; title: string; text: string; tone: string }
 const moreLink = 'inline-flex min-h-11 shrink-0 items-center gap-1 text-xs font-bold text-emerald-700 hover:underline dark:text-emerald-400 sm:text-sm';
 const railClass = 'scrollbar-hide -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 px-4 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6';
 // Grille ordinateur ajustée au nombre de groupes (classes complètes pour Tailwind)
-const GROUP_GRID: Record<number, string> = { 1: 'lg:grid-cols-1 xl:grid-cols-2', 2: 'lg:grid-cols-2', 3: 'lg:grid-cols-3', 4: 'lg:grid-cols-4', 5: 'lg:grid-cols-5', 6: 'lg:grid-cols-6' };
+const GROUP_GRID: Record<number, string> = { 1: 'lg:grid-cols-1 xl:grid-cols-2', 2: 'lg:grid-cols-2', 3: 'lg:grid-cols-2 xl:grid-cols-3', 4: 'lg:grid-cols-2 xl:grid-cols-3', 5: 'lg:grid-cols-2 xl:grid-cols-3', 6: 'lg:grid-cols-2 xl:grid-cols-3' };
 const usableImage = (url?: string | null): url is string => typeof url === 'string' && url.length > 0 && !url.includes('placeholder');
 
 function buildAutoSlides(products: Product[], groups: Group[]): HeroSlide[] {
@@ -327,8 +327,8 @@ export default function ScreenHome({ initialData }: { initialData?: HomeData | n
             {liveGroups.length > 0 ? (
               <Rail className={cn('relative lg:mx-0 lg:grid lg:justify-center lg:overflow-visible lg:px-0', GROUP_GRID[Math.min(liveGroups.length, 6)])}>
                 {liveGroups.map(group => (
-                  <GroupCard key={group.id} group={group} onClick={() => router.push(`/achats-groupes/${group.id}`)}
-                    className="w-[46%] min-w-[156px] max-w-[220px] shrink-0 snap-start lg:w-full lg:min-w-0 lg:max-w-[230px] xl:max-w-[250px]" />
+                  <GroupCard key={group.id} group={group} layout="horizontal" onClick={() => router.push(`/achats-groupes/${group.id}`)}
+                    className="w-[78%] min-w-[280px] max-w-[380px] shrink-0 snap-start lg:w-auto lg:min-w-0 lg:max-w-none" />
                 ))}
               </Rail>
             ) : (
