@@ -5,6 +5,7 @@ import MarketFooter from '@/components/MarketFooter';
 import MarketBottomNav from '@/components/MarketBottomNav';
 import { SourcingModalProvider } from '@/components/market/storefront/SourcingModalContext';
 import SourcingRequestModal from '@/components/market/storefront/SourcingRequestModal';
+import CompareBar from '@/components/market/storefront/CompareBar';
 import ReferralCapture from '@/components/market/ReferralCapture';
 import CsrfFetch from '@/components/market/CsrfFetch';
 
@@ -20,6 +21,7 @@ export default function MarketShell({ children }: { children: React.ReactNode })
         <MarketBottomNav />
       </div>
       <SourcingRequestModal />
+      <CompareBar />
     </SourcingModalProvider>
   );
 }

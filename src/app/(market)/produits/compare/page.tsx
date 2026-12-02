@@ -12,6 +12,9 @@ interface CompareProduct {
   name: string
   image?: string
   price?: number
+  deliveredTotal?: number
+  deliveredLabel?: string
+  minOrderQty: number
   currency: string
   requiresQuote: boolean
   features: string[]
@@ -47,18 +50,25 @@ function CompareContent() {
       if (typeof window === 'undefined') return
       const raw = window.localStorage.getItem('cart:items')
       const items = raw ? JSON.parse(raw) : []
-      const existsIndex = items.findIndex((i: any) => i.id === product.id)
+      const minOrderQty = Math.max(1, product.minOrderQty)
+      const existsIndex = items.findIndex((i: any) => i.id === product.id && !i.variantIds?.length)
       if (existsIndex >= 0) {
-        items[existsIndex].qty += 1
+        items[existsIndex].qty += minOrderQty
+        items[existsIndex].belowMOQ = items[existsIndex].qty < items[existsIndex].minOrderQty
       } else {
         items.push({
           id: product.id,
           name: product.name,
-          qty: 1,
-          price: product.price,
-          currency: product.currency,
-          image: product.image,
-          requiresQuote: product.requiresQuote
+          image: product.image || '/placeholder.svg',
+          unit: product.price ?? 0,
+          qty: minOrderQty,
+          minOrderQty,
+          priceTiers: [],
+          tierUnit: product.price ?? 0,
+          nextTier: null,
+          hasActiveGroup: false,
+          belowMOQ: false,
+          moqDelta: 0,
         })
       }
       window.localStorage.setItem('cart:items', JSON.stringify(items))
@@ -71,14 +81,17 @@ function CompareContent() {
   }
 
   useEffect(() => {
+    // Repli sur la sélection locale quand l'URL ne porte pas d'ids — le lien du
+    // header (/produits/compare) est générique, sans lui le comparateur était inatteignable.
     const idsParam = searchParams.get('ids')
+      || (typeof window !== 'undefined' ? window.localStorage.getItem('compare:ids') : null)
     if (!idsParam) {
       router.push('/produits')
       return
     }
 
     const ids = idsParam.split(',').filter(Boolean)
-    if (ids.length < 2 || ids.length > 3) {
+    if (ids.length < 2 || ids.length > 4) {
       router.push('/produits')
       return
     }
@@ -93,18 +106,23 @@ function CompareContent() {
         const formatted: CompareProduct[] = (data.success && data.products ? data.products : [])
           .map((product: any) => {
             const pricing = product.pricing || {}
-            const bestShipping = pricing.shippingOptions?.[0]
+            const options = Array.isArray(pricing.shippingOptions) ? pricing.shippingOptions : []
+            // Option la moins chère = comparaison honnête du « livré à Dakar » (pas l'express)
+            const cheapest = options.reduce((best: any, opt: any) => (best && typeof best.total === 'number' && best.total <= (opt?.total ?? Infinity)) ? best : opt, null)
             
             return {
               id: product.id,
               name: product.name,
               image: product.image || product.gallery?.[0],
-              price: !product.requiresQuote ? (bestShipping?.total ?? pricing.salePrice) : undefined,
+              price: !product.requiresQuote ? pricing.salePrice : undefined,
+              deliveredTotal: !product.requiresQuote && cheapest?.total ? cheapest.total : undefined,
+              deliveredLabel: cheapest?.label,
+              minOrderQty: product.minOrderQty || 1,
               currency: pricing.currency || 'FCFA',
               requiresQuote: product.requiresQuote || false,
               features: product.features || [],
               rating: product.rating ?? 0,
-              deliveryDays: bestShipping?.durationDays ?? product.availability?.leadTimeDays,
+              deliveryDays: cheapest?.durationDays ?? product.availability?.leadTimeDays,
               availabilityStatus: (product.availability?.status === 'in_stock' || product.availability?.status === 'preorder' || product.availability?.status === 'out_of_stock')
                 ? product.availability.status
                 : undefined,
@@ -259,6 +277,45 @@ function CompareContent() {
                             </span>
                           )}
                         </div>
+                      </td>
+                    )
+                  })}
+                </tr>
+
+                {/* Prix livré à Dakar — LA dimension différenciante de l'import */}
+                {products.some(p => typeof p.deliveredTotal === 'number') && (
+                  <tr className="bg-violet-50/50 dark:bg-violet-900/10">
+                    <td className="px-6 py-4 text-sm font-semibold text-gray-900 dark:text-white align-middle">
+                      Livré à Dakar
+                      <span className="block text-[10px] font-normal text-gray-500 dark:text-gray-400">transport inclus, option la moins chère</span>
+                    </td>
+                    {products.map((product) => {
+                      const delivered = products.map(p => p.deliveredTotal).filter((v): v is number => typeof v === 'number')
+                      const isBest = typeof product.deliveredTotal === 'number' && product.deliveredTotal === Math.min(...delivered) && delivered.length > 1
+                      return (
+                        <td key={product.id} className="px-6 py-4 text-center align-middle">
+                          <div className="flex flex-col items-center gap-1">
+                            <span className={`text-lg font-bold ${isBest ? 'text-violet-700 dark:text-violet-300' : 'text-gray-900 dark:text-white'}`}>
+                              {product.deliveredTotal ? `${product.deliveredTotal.toLocaleString('fr-FR')} F` : '—'}
+                            </span>
+                            {product.deliveredLabel && <span className="text-[10px] text-gray-500 dark:text-gray-400">{product.deliveredLabel}</span>}
+                            {isBest && <span className="text-[10px] bg-violet-100 text-violet-700 px-2 py-0.5 rounded-full font-medium">Le moins cher livré</span>}
+                          </div>
+                        </td>
+                      )
+                    })}
+                  </tr>
+                )}
+
+                {/* Lot minimum */}
+                <tr>
+                  <td className="px-6 py-4 text-sm font-semibold text-gray-900 dark:text-white align-middle">Lot minimum</td>
+                  {products.map((product) => {
+                    const min = Math.min(...products.map(p => p.minOrderQty))
+                    const isBest = product.minOrderQty === min && products.length > 1
+                    return (
+                      <td key={product.id} className={`px-6 py-4 text-center text-sm align-middle ${isBest ? 'font-bold text-emerald-700 dark:text-emerald-400' : 'text-gray-700 dark:text-gray-300'}`}>
+                        {product.minOrderQty > 1 ? `${product.minOrderQty} pièces` : '1 pièce'}
                       </td>
                     )
                   })}
