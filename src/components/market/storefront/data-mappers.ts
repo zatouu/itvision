@@ -698,8 +698,26 @@ export function saveCart(items: CartItem[]) {
  * sélection par groupe de variantes, un ajout « à l'aveugle » serait rejeté.
  * La quantité part du lot minimum pour ne pas créer de ligne sous-MOQ.
  */
+/** Variante par défaut de chaque groupe : la moins chère (cohérente avec le
+    prix d'appel affiché en grille — pas de mauvaise surprise au panier) ;
+    à défaut de prix renseigné, la première du groupe. */
+export function defaultVariantIds(product: Product): string[] {
+  return (product.variantGroups ?? [])
+    .map(group => {
+      const priced = group.variants.filter(option => typeof option.price === 'number' && (option.price ?? 0) > 0);
+      const cheapest = [...priced].sort((a, b) => (a.price ?? 0) - (b.price ?? 0))[0];
+      return (cheapest ?? group.variants[0])?.id;
+    })
+    .filter((id): id is string => typeof id === 'string' && id.length > 0);
+}
+
 export function quickAddToCart(product: Product): boolean {
-  if (product.hasVariants) return false;
+  // Produits à variantes : ajout possible avec la variante par défaut
+  // (la moins chère de chaque groupe) — le client ajuste sur la fiche si besoin.
+  const variantIds = product.hasVariants ? defaultVariantIds(product) : [];
+  if (product.hasVariants && variantIds.length === 0) return false;
+  const selection = productSelection(product, variantIds);
+  if (product.hasVariants && !selection.complete) return false;
   const minOrderQty = Math.max(1, product.minOrderQty ?? product.moq ?? 1);
   const priceTiers = product.priceTiers ?? [];
   const { tierUnit, nextTier } =
@@ -711,7 +729,9 @@ export function quickAddToCart(product: Product): boolean {
     id: product.id,
     name: product.name,
     image: product.img || product.image || product.images?.[0] || '/placeholder.svg',
-    unit: product.price,
+    unit: selection.unit,
+    variantId: variantIds.length === 1 ? variantIds[0] : undefined,
+    variantIds: variantIds.length > 0 ? [...variantIds].sort() : undefined,
     qty: minOrderQty,
     minOrderQty,
     priceTiers,

@@ -20,7 +20,7 @@ export interface ProductCardProps {
   onClick?: () => void;
   /** URL de la fiche : le nom devient un vrai lien (exploré par les moteurs, accessible au clavier). */
   href?: string;
-  /** Ajout rapide au panier. Non proposé si le produit exige une variante. */
+  /** Ajout rapide au panier — variante par défaut (la moins chère) pour les produits à variantes. */
   onQuickAdd?: (product: Product) => void;
 }
 
@@ -52,7 +52,8 @@ export function ProductCard({
   const favorite = isFavorite(product.id);
   const compared = isCompared(product.id);
   const isLg = size === 'lg';
-  const quickAddable = !!onQuickAdd && !product.hasVariants && product.availabilityStatus !== 'out_of_stock';
+  // Produits à variantes inclus : l'ajout rapide prend la variante par défaut (la moins chère)
+    const quickAddable = !!onQuickAdd && product.availabilityStatus !== 'out_of_stock';
 
   return (
     <Card
