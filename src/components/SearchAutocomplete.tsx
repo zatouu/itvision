@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Search, Camera, X, Clock, TrendingUp } from 'lucide-react'
+import CameraPeek from './CameraPeek'
 import { trackEvent } from '@/utils/analytics'
 
 const RECENT_KEY = 'search:recent'
@@ -259,9 +260,10 @@ export default function SearchAutocomplete({
             title="Recherche par image"
             aria-label="Recherche par image"
             onClick={onCameraClick}
-            className="grid h-10 w-10 flex-shrink-0 place-items-center rounded-full text-violet-600 transition hover:bg-violet-50 dark:text-violet-400 dark:hover:bg-violet-950/50"
+            className="relative grid h-10 w-10 flex-shrink-0 place-items-center rounded-full text-violet-600 transition hover:bg-violet-50 dark:text-violet-400 dark:hover:bg-violet-950/50"
           >
             <Camera className="h-[18px] w-[18px]" />
+            <CameraPeek />
           </button>
         )}
         <button

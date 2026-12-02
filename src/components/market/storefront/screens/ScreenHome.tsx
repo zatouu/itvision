@@ -10,7 +10,7 @@ import {
 import { cn } from '@/lib/utils';
 import { brandWhatsAppUrl } from '@/lib/branding';
 import { SOURCING_LINK } from '@/lib/market/promo-slides';
-import ZoneGrid from '../ZoneGrid';
+import { ZoneGrid, ZonePanel } from '../ZoneGrid';
 import { formatFcfa } from '../formatFcfa';
 import { useSourcingModal } from '../SourcingModalContext';
 import { ProductCard } from '../ProductCard';
@@ -224,8 +224,9 @@ export default function ScreenHome({ initialData }: { initialData?: HomeData | n
     <>
       <div className="bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
         <h1 className="sr-only">DDM+ — marketplace d’import Chine–Sénégal : achats groupés, prix usine et livraison à Dakar</h1>
-        <div className="mx-auto max-w-7xl pt-3 sm:px-6 sm:pt-5">
+        <div className="mx-auto max-w-7xl pt-3 sm:px-6 sm:pt-5 lg:grid lg:grid-cols-[minmax(0,1fr)_308px] lg:items-stretch lg:gap-3 xl:grid-cols-[minmax(0,1fr)_352px]">
           <HomeHeroCarousel slides={slides} onSourcing={() => openSourcing()} />
+          <ZonePanel className="hidden lg:grid" />
         </div>
 
         <div className="mx-auto max-w-7xl space-y-8 px-4 pb-10 pt-4 sm:px-6 md:space-y-10">
@@ -272,7 +273,7 @@ export default function ScreenHome({ initialData }: { initialData?: HomeData | n
             ) : <p className="py-3 text-sm text-zinc-500 dark:text-zinc-400">{failures.includes('Catégories') ? 'Les catégories n’ont pas pu être chargées.' : 'Aucune catégorie disponible pour le moment.'}</p>}
           </section>
 
-          <section aria-labelledby="home-zones">
+          <section aria-labelledby="home-zones" className="lg:hidden">
             <SectionHeader id="home-zones" title="Nos univers" subtitle="Des sélections rassemblées par passion" icon={Compass}
               tone="bg-gradient-to-br from-violet-600 to-fuchsia-500 text-white" />
             <ZoneGrid />
