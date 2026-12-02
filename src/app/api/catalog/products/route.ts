@@ -156,8 +156,8 @@ export async function GET(request: NextRequest) {
     }
 
     // Zone thématique (?zone=<slug>, vitrines de l'accueil) : catégories de la zone
-    // OU mots-clés dans nom/tags/tagline. Enveloppé dans  pour ne pas écraser
-    // le  du segment « import ».
+    // OU mots-clés dans nom/tags/tagline. Enveloppé dans un groupe ET pour ne pas écraser
+    // le OU du segment « import ». « import ».
     const zoneSlug = (searchParams.get('zone') || '').trim().toLowerCase()
     if (zoneSlug && !isIdLookup) {
       const zone = getZoneBySlug(zoneSlug)
