@@ -84,7 +84,7 @@ export default function ZoneGrid() {
     Promise.all(
       CATALOG_ZONES.map(async zone => {
         try {
-          const response = await fetch(`/api/catalog/products?zone=${zone.slug}&limit=4&compact=1`);
+          const response = await fetch(`/api/catalog/products?zone=${zone.slug}&limit=10&compact=1&sortBy=rating-desc`);
           if (!response.ok) return null;
           const data = await response.json();
           const items = data?.products ?? data?.items ?? [];
