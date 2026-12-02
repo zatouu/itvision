@@ -37,7 +37,7 @@ const HOW_STEPS: { icon: LucideIcon; title: string; text: string; tone: string }
 const moreLink = 'inline-flex min-h-11 shrink-0 items-center gap-1 text-xs font-bold text-emerald-700 hover:underline dark:text-emerald-400 sm:text-sm';
 const railClass = 'scrollbar-hide -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 px-4 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6';
 // Grille ordinateur ajustée au nombre de groupes (classes complètes pour Tailwind)
-const GROUP_GRID: Record<number, string> = { 1: 'lg:grid-cols-3', 2: 'lg:grid-cols-3', 3: 'lg:grid-cols-3', 4: 'lg:grid-cols-4', 5: 'lg:grid-cols-5', 6: 'lg:grid-cols-6' };
+const GROUP_GRID: Record<number, string> = { 1: 'lg:grid-cols-1 xl:grid-cols-2', 2: 'lg:grid-cols-2', 3: 'lg:grid-cols-3', 4: 'lg:grid-cols-4', 5: 'lg:grid-cols-5', 6: 'lg:grid-cols-6' };
 const usableImage = (url?: string | null): url is string => typeof url === 'string' && url.length > 0 && !url.includes('placeholder');
 
 function buildAutoSlides(products: Product[], groups: Group[]): HeroSlide[] {
@@ -292,7 +292,7 @@ export default function ScreenHome({ initialData }: { initialData?: HomeData | n
             </section>
           )}
 
-          <section aria-labelledby="home-groups" className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-violet-700 via-purple-600 to-fuchsia-600 p-4 text-white shadow-sm sm:p-6">
+          <section aria-labelledby="home-groups" className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-violet-700 via-purple-600 to-fuchsia-600 p-4 text-white shadow-sm sm:p-5">
             <span aria-hidden className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-white/10 blur-2xl" />
             <div className="relative mb-3 flex flex-wrap items-end justify-between gap-2">
               <div className="min-w-0">
@@ -302,31 +302,28 @@ export default function ScreenHome({ initialData }: { initialData?: HomeData | n
                 <h2 id="home-groups" className="text-xl font-extrabold leading-tight sm:text-2xl">Achats groupés</h2>
                 <p className="text-sm text-white/90">Plus on est nombreux, plus le prix baisse.</p>
               </div>
+              {/* Chiffres réels dans la ligne d'en-tête — aucune hauteur dédiée */}
+              {groupStats && groupStats.totalParticipants >= SOCIAL_PROOF_MIN_PARTICIPANTS && (
+                <dl className="flex flex-wrap items-center gap-2">
+                  <div className="rounded-full bg-white/15 px-3 py-1.5 text-[12px] font-bold" title="Participants aux achats groupés">
+                    {groupStats.totalParticipants.toLocaleString('fr-FR')} participants
+                  </div>
+                  {groupStats.totalSaved >= 50000 && (
+                    <div className="rounded-full bg-white/15 px-3 py-1.5 text-[12px] font-bold" title="Économies réalisées ensemble">
+                      {formatFcfa(groupStats.totalSaved)} économisés
+                    </div>
+                  )}
+                  {groupStats.totalFilled >= 3 && (
+                    <div className="rounded-full bg-white/15 px-3 py-1.5 text-[12px] font-bold" title="Groupes complétés">
+                      {groupStats.totalFilled.toLocaleString('fr-FR')} groupes complétés
+                    </div>
+                  )}
+                </dl>
+              )}
               <Link href="/achats-groupes" className="inline-flex min-h-11 items-center gap-1 rounded-full bg-white/15 px-4 text-sm font-bold hover:bg-white/25">
                 Voir les groupes<ArrowRight size={14} aria-hidden />
               </Link>
             </div>
-            {/* Chiffres réels, affichés seulement quand ils sont parlants */}
-            {groupStats && groupStats.totalParticipants >= SOCIAL_PROOF_MIN_PARTICIPANTS && (
-              <dl className="relative mb-4 flex flex-wrap gap-2">
-                <div className="rounded-xl bg-white/15 px-3 py-2">
-                  <dt className="text-[11px] font-semibold uppercase tracking-wide text-white/85">Participants</dt>
-                  <dd className="text-lg font-extrabold leading-tight">{groupStats.totalParticipants.toLocaleString('fr-FR')}</dd>
-                </div>
-                {groupStats.totalSaved >= 50000 && (
-                  <div className="rounded-xl bg-white/15 px-3 py-2">
-                    <dt className="text-[11px] font-semibold uppercase tracking-wide text-white/85">Économisés ensemble</dt>
-                    <dd className="text-lg font-extrabold leading-tight">{formatFcfa(groupStats.totalSaved)}</dd>
-                  </div>
-                )}
-                {groupStats.totalFilled >= 3 && (
-                  <div className="rounded-xl bg-white/15 px-3 py-2">
-                    <dt className="text-[11px] font-semibold uppercase tracking-wide text-white/85">Groupes complétés</dt>
-                    <dd className="text-lg font-extrabold leading-tight">{groupStats.totalFilled.toLocaleString('fr-FR')}</dd>
-                  </div>
-                )}
-              </dl>
-            )}
             {liveGroups.length > 0 ? (
               <Rail className={cn('relative lg:mx-0 lg:grid lg:overflow-visible lg:px-0', GROUP_GRID[Math.min(liveGroups.length, 6)])}>
                 {liveGroups.map(group => (
