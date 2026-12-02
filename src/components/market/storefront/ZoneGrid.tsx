@@ -9,6 +9,7 @@ import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { CATALOG_ZONES, type CatalogZone } from '@/lib/market/zones';
+import { isVideoUrl } from '@/lib/media';
 
 type ZoneStats = { images: string[]; total: number };
 
@@ -87,7 +88,9 @@ export default function ZoneGrid() {
           if (!response.ok) return null;
           const data = await response.json();
           const items = data?.products ?? data?.items ?? [];
-          const images = items.map((p: any) => p?.image).filter((src: unknown): src is string => typeof src === 'string' && src.length > 0);
+          const images = items
+            .map((p: any) => p?.image)
+            .filter((src: unknown): src is string => typeof src === 'string' && src.length > 0 && !isVideoUrl(src));
           return { slug: zone.slug, stats: { images, total: data?.pagination?.total ?? 0 } };
         } catch {
           return null;
