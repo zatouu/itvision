@@ -11,6 +11,7 @@ import { runCorporateAgentsJob, JOB_NAME as JOB_CORPORATE_AGENTS } from './jobs/
 import { runInvoiceRemindersJob, JOB_NAME as JOB_INVOICE_REMINDERS } from './jobs/invoice-reminders'
 import { runContractBillingJob, JOB_NAME as JOB_CONTRACT_BILLING } from './jobs/contract-billing'
 import { runSourcingScanJob } from './jobs/sourcing-scan'
+import { runPriceWatchdogJob, JOB_NAME as JOB_PRICE_WATCHDOG } from './jobs/price-watchdog'
 
 type JobDefinition = {
   name: string
@@ -58,6 +59,13 @@ const jobs: JobDefinition[] = [
     schedule: '30 6 * * *',
     task: runContractBillingJob,
     enabled: process.env.CONTRACT_BILLING_ENABLED === 'true'
+  },
+  {
+    // Sentinelle tarifaire DDM+ : signale les prix anormaux (marché Dakar, surmarge)
+    name: JOB_PRICE_WATCHDOG,
+    schedule: '30 7 * * *',
+    task: runPriceWatchdogJob,
+    enabled: process.env.MAINTENANCE_CRON_PRICE_WATCHDOG !== 'false'
   }
 ]
 

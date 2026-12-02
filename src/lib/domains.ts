@@ -332,6 +332,7 @@ export const MODEL_DOMAINS: Record<string, Domain> = {
   AmbassadorCommission: 'market',
   PickupPoint: 'market',
   ResellerPreorder: 'market',
+  PriceWatchFlag: 'market',
 
   // Xeuy
   ServiceRequest: 'xeuy',
