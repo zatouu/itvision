@@ -63,9 +63,25 @@ le calcul reproduit cart-calculator et est vérifié contre /api/pricing/quote.
   la fiche doit être ouverte avant application. Extraction fiche complétée côté
   `extension/content.js` pour le nouveau DOM 1688 (titre `.module-od-title`, prix `¥ 47 . 20`) ;
   reste à fiabiliser la galerie complète et les paliers.
-- [ ] Validation DeepSeek de l'équivalence — données produit + candidats structurés,
-  verdict strict (même modèle / même type / différent), confiance et alertes variante/specs ;
-  vérifier d'abord les clés dans `.env` / `.env.local` (`DEEPSEEK_API_KEY` ou `QWEN_CLOUD_API_KEY`).
+- [x] Validation LLM de l'équivalence (prototype validé le 04/12/2026) —
+  `npm run reconcile:1688:validate -- [--top 5] [--ids a,b]`. Transport : `POST /api/admin/agent`
+  sur ddm.sn avec le cookie admin du Chrome debug — **aucune clé locale requise**, la gateway
+  serveur (deepseek → qwencloud) exécute ; le modèle réellement utilisé était `qwen-flash`
+  (vérifier si DeepSeek est bien configuré en prod, sinon la priorité ne s'applique pas).
+  Résultat 5 produits : **4/5 avec candidat validé, 0 erreur**, et surtout la discrimination
+  est spec-aware, au-delà du score visuel :
+  - powerbank : `meme_modele` 95 % à ¥47 ; la variante **20000mAh rejetée** (visuel 0.98 !) ;
+  - Raspberry Pi : **aucun valide** — les 5 chargeurs PD visuellement proches tous rejetés ;
+  - Modbus : PLC et modules IO rejetés 88-95 %, seul un module Profinet en `meme_type` 75 %
+    — exactement le genre de cas qui doit remonter à l'HITL, jamais appliqué automatiquement ;
+  - poignée et extension PoE : `meme_modele` 95 %, les variantes 4 ports/3 pièces écartées.
+  Rapport : `data/scrape-1688/reconcile-sample/validation-5/validation-report.md`.
+  **Règle pipeline qui en découle** : seul `meme_modele` à confiance ≥ 80 est proposé à
+  validation admin ; `meme_type` = revue manuelle renforcée ; `different` = exclu.
+  Limite du prototype : l'agent ReAct ajoute une enveloppe JSON et peut consommer des
+  itérations outils — pour le traitement en lot, créer une route dédiée
+  `/api/admin/reconcile-1688/validate` (prompt validé ici, à réutiliser tel quel) qui
+  appelle `qwenChat` directement, avec la page HITL.
   Avant tout passage à l'échelle, confirmer aussi le filtre exact : l'API catalogue interrogeait
   952 produits dans l'environnement de test, pas seulement les 334 Alibaba + 40 AliExpress attendus.
 - [ ] Page admin de réconciliation HITL

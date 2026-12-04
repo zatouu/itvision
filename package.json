@@ -34,6 +34,7 @@
     "scrape:1688": "node scripts/1688/pipeline.js",
     "reconcile:1688:image": "node scripts/1688/reconcile/image-search.js",
     "reconcile:1688:sample": "node scripts/1688/reconcile/sample.js",
+    "reconcile:1688:validate": "node scripts/1688/reconcile/validate.js",
     "scrape:daemon": "node scripts/1688/daemon.js",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:headed": "playwright test --headed",
