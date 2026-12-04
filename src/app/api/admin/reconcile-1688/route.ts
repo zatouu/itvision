@@ -144,6 +144,14 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ success: true, runId: String(run._id), summary: run.summary })
   }
 
+  if (action === 'delete') {
+    const runId = String(raw.runId || '')
+    if (!/^[a-f0-9]{24}$/i.test(runId)) return NextResponse.json({ error: 'runId invalide' }, { status: 400 })
+    const res = await ReconcileRun.deleteOne({ _id: runId })
+    if (!res.deletedCount) return NextResponse.json({ error: 'Run introuvable' }, { status: 404 })
+    return NextResponse.json({ success: true })
+  }
+
   if (action === 'apply') {
     const runId = String(raw.runId || '')
     const productId = String(raw.productId || '')

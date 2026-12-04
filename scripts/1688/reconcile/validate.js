@@ -162,31 +162,37 @@ function uploadEntries(report) {
     price1688: e.product.price1688,
     searchUrl: e.searchUrl,
     error: e.error,
-    candidates: e.candidates.map((c) => ({
-      offerId: c.offerId,
-      offerUrl: c.offerUrl,
-      title: c.title,
-      priceCny: c.priceCny,
-      moq: c.moq,
-      salesCount: c.salesCount,
-      shopName: c.shopName,
-      imageUrl: c.imageUrl,
-      visualScore: c.visualScore,
-      rank: c.rank,
-      verdict: c.validation?.verdict,
-      confidence: c.validation?.confidence,
-      reason: c.validation?.reason,
-      priceNote: c.validation?.priceNote,
-      priceReliability: c.priceReliability,
-      offerDetail: c.offerDetail && !c.offerDetail.error ? {
-        pagePrice: c.offerDetail.pagePrice,
-        variantMin: c.offerDetail.variantMin,
-        variantMax: c.offerDetail.variantMax,
-        variantCount: c.offerDetail.variantCount,
-        variantUniform: c.offerDetail.variantUniform,
-        priceTiers: c.offerDetail.priceTiers,
-      } : undefined,
-    })),
+    candidates: e.candidates.map((c) => {
+      const detail = (c.offerDetail && !c.offerDetail.error ? c.offerDetail : null)
+        || (e.bestValidated && e.bestValidated.offerId === c.offerId && e.bestValidated.offerDetail && !e.bestValidated.offerDetail.error ? e.bestValidated.offerDetail : null);
+      const reliability = c.priceReliability
+        || (e.bestValidated && e.bestValidated.offerId === c.offerId ? e.bestValidated.priceReliability : undefined);
+      return {
+        offerId: c.offerId,
+        offerUrl: c.offerUrl,
+        title: c.title,
+        priceCny: c.priceCny,
+        moq: c.moq,
+        salesCount: c.salesCount,
+        shopName: c.shopName,
+        imageUrl: c.imageUrl,
+        visualScore: c.visualScore,
+        rank: c.rank,
+        verdict: c.validation?.verdict || c.verdict,
+        confidence: c.validation?.confidence ?? c.confidence,
+        reason: c.validation?.reason || c.reason,
+        priceNote: c.validation?.priceNote || c.priceNote,
+        priceReliability: reliability,
+        offerDetail: detail ? {
+          pagePrice: detail.pagePrice,
+          variantMin: detail.variantMin,
+          variantMax: detail.variantMax,
+          variantCount: detail.variantCount,
+          variantUniform: detail.variantUniform,
+          priceTiers: detail.priceTiers,
+        } : undefined,
+      };
+    }),
   }));
 }
 
@@ -232,6 +238,18 @@ async function main() {
   try {
     const cookie = await adminCookie(context, base).catch(() => null);
     if (!cookie && !options['dry-run']) throw new Error(`pas de cookie admin pour ${base} dans le Chrome debug`);
+
+    if (options['upload-only']) {
+      report.entries = entries.map((entry) => ({
+        product: entry.product,
+        candidates: entry.candidates,
+        searchUrl: entry.searchUrl || entry.search?.searchUrl,
+        bestValidated: entry.bestValidated,
+      }));
+      const uploaded = await uploadRun(base, cookie, report);
+      console.log(`versement admin -> run ${uploaded.runId} (${uploaded.summary?.total ?? '?'} entrees) — voir /admin/reconciliation`);
+      return;
+    }
 
     for (const [index, entry] of entries.entries()) {
       const candidates = [...entry.candidates]
