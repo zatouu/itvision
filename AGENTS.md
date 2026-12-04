@@ -56,6 +56,21 @@ Le serveur de test reçoit `CRON_SECRET=e2e-cron-secret` via `playwright.config.
 (indispensable pour les appels `/api/internal/*`).
 `project-team` couvre l'équipe terrain des projets (affectation, portail tech, droits
 membre/responsable/admin, journal de chantier, publication client).
+`acceptance-reports` couvre les PV de réception (scoping société portail, notes internes
+jamais exposées, capacités de l'accusé, idempotence acknowledge, contestation).
+
+## PV de réception (corporate)
+
+Modèle `AcceptanceReport`, numérotation `PVR-YYYY-NNNN` (`nextAcceptanceNumero` dans
+`src/lib/finance/billing.ts`). Admin `/admin/receptions` + onglets Réception/Interventions/
+Rapports de la fiche projet ; portail entreprise `/portail-entreprise/receptions`.
+Règles métier : transitions serveur strictes (draft→responded→lifting→definitive, archivable
+à tout moment) ; les réserves **hors périmètre** ne bloquent pas la réception définitive
+(`reserveStats` expose `blocking*` séparément) ; publication exige une liaison client valide ;
+l'accusé client est une première réponse atomique et opposable (une seule décision, acteur +
+IP + user-agent tracés) ; `notes` internes jamais exposées au client ; pièces jointes visibles
+au portail seulement si `clientVisible` coché (les URLs `/api/uploads/documents` restent
+publiques par conception existante — ne pas y stocker de pièce sensible non diffusable).
 
 ### Poste Windows avec `node_modules` Linux (D:\itvision)
 
