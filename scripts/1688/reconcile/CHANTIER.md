@@ -47,8 +47,26 @@ le calcul reproduit cart-calculator et est vérifié contre /api/pricing/quote.
 
 ## État d'avancement
 
-- [ ] Prototype upload image-search 1688 (1 produit, preuve mécanique)
-- [ ] Échantillon 5 produits : extraction + matching + rapport qualité
-- [ ] Validation DeepSeek de l'équivalence
+- [x] Prototype upload image-search 1688 (1 produit, preuve mécanique) —
+  `npm run reconcile:1688:image -- <image> [--expect-offer <id>]`. Mécanique validée :
+  `<input type=file id="img-search-upload">` puis clic explicite sur « 搜索图片 » ;
+  extraction DOM de 60 cartes (`data-aplus-report` → `object_id`, prix, MOQ, vendeur,
+  score). Preuve du 03/12/2026 : `produit-1.jpg` → imageId `1750508902060110221`,
+  offre exacte `1099427068870` trouvée au rang 1.
+- [x] Échantillon 5 produits : extraction + matching visuel + rapport qualité —
+  `npm run reconcile:1688:sample -- --limit 5 --out data/scrape-1688/reconcile-sample/validation-5`.
+  Résultat du 03/12/2026 : 5/5 recherches réussies, 60 candidats extraits par produit,
+  rapport dans `data/scrape-1688/reconcile-sample/validation-5/sample-report.md`.
+  Enseignements : le tri par score visuel est indispensable (le meilleur candidat peut être
+  au rang 24/31 et non dans les 20 premiers) mais insuffisant — Raspberry Pi remonte un
+  accessoire à ¥15 et Modbus un PLC à ¥3006. Le prix carte est un prix minimum de variante :
+  la fiche doit être ouverte avant application. Extraction fiche complétée côté
+  `extension/content.js` pour le nouveau DOM 1688 (titre `.module-od-title`, prix `¥ 47 . 20`) ;
+  reste à fiabiliser la galerie complète et les paliers.
+- [ ] Validation DeepSeek de l'équivalence — données produit + candidats structurés,
+  verdict strict (même modèle / même type / différent), confiance et alertes variante/specs ;
+  vérifier d'abord les clés dans `.env` / `.env.local` (`DEEPSEEK_API_KEY` ou `QWEN_CLOUD_API_KEY`).
+  Avant tout passage à l'échelle, confirmer aussi le filtre exact : l'API catalogue interrogeait
+  952 produits dans l'environnement de test, pas seulement les 334 Alibaba + 40 AliExpress attendus.
 - [ ] Page admin de réconciliation HITL
 - [ ] Traitement en lot (chunks prudents — VM 1,8 Go, concurrence limitée)

@@ -978,6 +978,7 @@
       data.name = trySelectors([
         '.offer-title', '.detail-title', 'h1[data-spm="title"]',
         'h1.title', '.title-text', '.mod-detail-title h1',
+        '.module-od-title', '.od-title-component', '.title-content',
         '[class*="offerTitle"]', '[class*="DetailTitle"]',
         '[class*="title-text" i]', '[class*="offer-title" i]', 'h1'
       ]) || document.title.replace(/[-|].*$/, '').trim() || 'Produit 1688';
@@ -985,19 +986,39 @@
 
     // ── PRIX + PALIERS ──
     try {
+      const readVisiblePrice = (root) => {
+        const normalized = (root?.innerText || root?.textContent || '').replace(/(\d)\s*[.,]\s*(\d)/g, '$1.$2');
+        const decimal = normalized.match(/[¥￥]\s*(\d+)\.(\d{1,2})(?!\d)/);
+        if (decimal) return parseFloat(`${decimal[1]}.${decimal[2]}`);
+        const integer = normalized.match(/[¥￥]\s*(\d+)(?!\.\d)/);
+        return integer ? parseFloat(integer[1]) : null;
+      };
       const priceEl = document.querySelector(
+        '.module-od-main-price, .od-price-container, .price-component, .price-info, ' +
         '.price-now .price-num, .price .price-num, .offer-price, ' +
         '[class*="price"] [class*="num"], [class*="Price"] [class*="Num"], ' +
         '.mod-detail-price .price, [data-price]'
       );
-      const priceMatch = priceEl?.textContent?.match(/(\d+(?:\.\d+)?)/);
-      data.price1688 = priceMatch ? parseFloat(priceMatch[1]) : null;
-      // Repli : état JSON de la page, puis premier « ¥ 12.5 » de la zone prix
+      data.price1688 = null;
+      if (priceEl) {
+        const integer = priceEl.querySelector('[class*="price-integer" i]')?.textContent?.trim();
+        const fraction = Array.from(priceEl.querySelectorAll('[class*="price-fraction" i]'))
+          .map(el => el.textContent?.trim())
+          .find(text => /^\d+$/.test(text || ''));
+        if (integer) data.price1688 = parseFloat(fraction ? `${integer}.${fraction}` : integer);
+      }
+      if (!(data.price1688 > 0)) data.price1688 = readVisiblePrice(priceEl);
+      if (!(data.price1688 > 0) && priceEl) {
+        const priceMatch = priceEl.textContent?.match(/(\d+(?:\.\d+)?)/);
+        data.price1688 = priceMatch ? parseFloat(priceMatch[1]) : null;
+      }
+      // Repli : état JSON de la page, puis premier « ¥ 12.5 » de la zone prix principale
       if (!(data.price1688 > 0) && pageState.price1688 > 0) data.price1688 = pageState.price1688;
       if (!(data.price1688 > 0)) {
-        const area = document.querySelector('[class*="price" i]')?.textContent || '';
-        const ym = area.match(/[¥￥]\s*(\d+(?:\.\d+)?)/);
-        if (ym) data.price1688 = parseFloat(ym[1]);
+        for (const area of document.querySelectorAll('.module-od-main-price, .od-price-container, .price-component, .price-info, [class*="price" i]')) {
+          const ym = readVisiblePrice(area);
+          if (ym > 0) { data.price1688 = ym; break; }
+        }
       }
 
       const priceTiers = [];
