@@ -9,6 +9,7 @@ import {
   BarChart3,
   BookOpen,
   FileText,
+  FileCheck2,
   Users,
   Building2,
   Package,
@@ -160,6 +161,12 @@ const menuSections: MenuSection[] = [
         label: 'Projets',
         icon: FolderKanban,
         href: '/admin/projects'
+      },
+      {
+        id: 'receptions',
+        label: 'Réceptions',
+        icon: FileCheck2,
+        href: '/admin/receptions'
       },
       {
         id: 'documents',

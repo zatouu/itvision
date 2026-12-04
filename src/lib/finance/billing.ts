@@ -3,6 +3,7 @@ import DocumentCounter from '@/lib/models/DocumentCounter'
 import AdminQuote from '@/lib/models/AdminQuote'
 import AdminInvoice from '@/lib/models/AdminInvoice'
 import CreditNote from '@/lib/models/CreditNote'
+import AcceptanceReport from '@/lib/models/AcceptanceReport'
 import Project from '@/lib/models/Project'
 import { updateProjectFields } from '@/lib/projects/persistence'
 import { normalizeProjectStatus } from '@/lib/projects/workflow'
@@ -38,6 +39,11 @@ async function nextNumber(model: Model<any>, prefix: string, pad: number): Promi
 
 export function nextQuoteNumero(date = new Date()) {
   return nextNumber(AdminQuote, `DEV-${date.getFullYear()}-`, 4)
+}
+
+/** Prochain numéro de PV de réception PVR-YYYY-NNNN (compteur atomique). */
+export function nextAcceptanceNumero(date = new Date()) {
+  return nextNumber(AcceptanceReport, `PVR-${date.getFullYear()}-`, 4)
 }
 
 export function nextInvoiceNumero(date = new Date()) {

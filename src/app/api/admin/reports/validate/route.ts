@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import mongoose from 'mongoose'
 import { connectMongoose } from '@/lib/mongoose'
 import MaintenanceReport from '@/lib/models/MaintenanceReport'
 import { applyRateLimit, apiRateLimiter } from '@/lib/rate-limiter'
@@ -235,22 +236,27 @@ export async function GET(request: NextRequest) {
     const status = searchParams.get('status') || 'pending_validation'
     const priority = searchParams.get('priority')
     const technicianId = searchParams.get('technicianId')
+    const projectId = searchParams.get('projectId')
     const limit = parseInt(searchParams.get('limit') || '20')
     const skip = parseInt(searchParams.get('skip') || '0')
-    
+
     // Construction du filtre
     const filter: any = {}
-    
+
     if (status !== 'all') {
       filter.status = status
     }
-    
+
     if (priority && priority !== 'all') {
       filter.priority = priority
     }
-    
+
     if (technicianId) {
       filter.technicianId = technicianId
+    }
+
+    if (projectId && mongoose.isValidObjectId(projectId)) {
+      filter.projectId = projectId
     }
     
     // Récupération des rapports

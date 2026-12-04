@@ -9,7 +9,7 @@ import {
   FolderKanban, MessageSquare, Flag, Layers, BarChart3, Zap, Trash2,
   Plus, X, ExternalLink, Download, Lock, Unlock, Play, Check,
   ChevronRight, Calendar, MapPin, Phone, Mail, Building2, User,
-  DollarSign, Package, Wrench, Eye, ClipboardCheck, NotebookPen
+  DollarSign, Package, Wrench, Eye, ClipboardCheck, NotebookPen, Stamp, ClipboardList
 } from 'lucide-react'
 import { useToastContext } from '@/components/ToastProvider'
 import WorkflowMiniPanel from '@/components/WorkflowMiniPanel'
@@ -19,6 +19,9 @@ import ProjectTaskBoard from '@/components/admin/projects/ProjectTaskBoard'
 import ProjectFinancePanel from '@/components/admin/projects/ProjectFinancePanel'
 import ProjectBudgetPanel from '@/components/admin/projects/ProjectBudgetPanel'
 import ProjectTeamCard from '@/components/admin/projects/ProjectTeamCard'
+import ProjectReceptionTab from '@/components/admin/projects/ProjectReceptionTab'
+import ProjectInterventionsTab from '@/components/admin/projects/ProjectInterventionsTab'
+import ProjectReportsTab from '@/components/admin/projects/ProjectReportsTab'
 import ProjectJournal from '@/components/projects/ProjectJournal'
 import FileDropZone from '@/components/ui/FileDropZone'
 import NumInput from '@/components/ui/NumInput'
@@ -77,12 +80,15 @@ interface ProjectImage {
   _id: string; filename: string; url: string; title?: string; description?: string; isMain: boolean; order: number; createdAt: string; clientVisible?: boolean
 }
 
-type TabKey = 'overview' | 'tasks' | 'journal' | 'finance' | 'edit' | 'milestones' | 'notes' | 'expenses' | 'documents' | 'photos' | 'timeline' | 'workflow' | 'cashflow'
+type TabKey = 'overview' | 'tasks' | 'journal' | 'reception' | 'interventions' | 'reports' | 'finance' | 'edit' | 'milestones' | 'notes' | 'expenses' | 'documents' | 'photos' | 'timeline' | 'workflow' | 'cashflow'
 
 const TABS: { key: TabKey; label: string; icon: any }[] = [
   { key: 'overview', label: 'Vue d\'ensemble', icon: FolderKanban },
   { key: 'tasks', label: 'Tâches', icon: Layers },
   { key: 'journal', label: 'Journal de chantier', icon: NotebookPen },
+  { key: 'reception', label: 'Réception', icon: Stamp },
+  { key: 'interventions', label: 'Interventions', icon: Wrench },
+  { key: 'reports', label: 'Rapports', icon: ClipboardList },
   { key: 'finance', label: 'Devis & factures', icon: DollarSign },
   { key: 'edit', label: 'Édition', icon: Edit3 },
   { key: 'milestones', label: 'Jalons', icon: Flag },
@@ -837,6 +843,21 @@ export default function ProjectDetailPage() {
               }}
             />
           </div>
+        )}
+
+        {/* RÉCEPTION (PV) — chargé à l'activation de l'onglet */}
+        {activeTab === 'reception' && (
+          <ProjectReceptionTab projectId={project._id} projectStatus={normalizeProjectStatus(project.status)} />
+        )}
+
+        {/* INTERVENTIONS — chargé à l'activation de l'onglet */}
+        {activeTab === 'interventions' && (
+          <ProjectInterventionsTab projectId={project._id} />
+        )}
+
+        {/* RAPPORTS DE MAINTENANCE — chargé à l'activation de l'onglet */}
+        {activeTab === 'reports' && (
+          <ProjectReportsTab projectId={project._id} />
         )}
 
         {/* DEVIS & FACTURES */}

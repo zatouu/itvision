@@ -39,10 +39,12 @@ export async function GET(request: NextRequest) {
     const service = searchParams.get('service')
     const zone = searchParams.get('zone')
     const technicianId = searchParams.get('technicianId')
+    const projectId = searchParams.get('projectId')
     const limit = Math.min(parseInt(searchParams.get('limit') || '50'), 200)
     const skip = Math.max(parseInt(searchParams.get('skip') || '0'), 0)
     const query: any = {}
     if (date) query.scheduledDate = date
+    if (projectId && mongoose.isValidObjectId(projectId)) query.projectId = projectId
     if (status) {
       const statuses = status.split(',').filter(Boolean)
       query.status = statuses.length > 1 ? { $in: statuses } : statuses[0]

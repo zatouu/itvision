@@ -25,6 +25,7 @@ import ServiceRequest from '@/lib/models/ServiceRequest'
 import Offer from '@/lib/models/Offer'
 import Payment from '@/lib/models/Payment'
 import AdminInvoice from '@/lib/models/AdminInvoice'
+import AcceptanceReport from '@/lib/models/AcceptanceReport'
 import mongoose from 'mongoose'
 
 const DEFAULT_PASSWORD = 'test123'
@@ -744,4 +745,72 @@ export async function cleanupServiceTestData(prefix: string | RegExp = /E2E/) {
     Offer.deleteMany({ requestId: { $in: requestIds } }),
     Payment.deleteMany({ requestId: { $in: requestIds } }),
   ])
+}
+
+/**
+ * Fixtures PV de réception rattachés à la société E2E (ou à une société random
+ * pour le cas cross-société). Quatre documents :
+ * - PVR-E2E-PUB   : publié, visible au portail (premier accusé)
+ * - PVR-E2E-PUB2  : publié, visible au portail (contestation initiale)
+ * - PVR-E2E-DRAFT : non publié — ne doit JAMAIS apparaître au portail
+ * - PVR-E2E-OTHER : publié mais rattaché à une autre société — invisible pour E2E
+ */
+export async function createAcceptanceFixtures(companyClientId: string): Promise<{ publishedId: string; published2Id: string; draftId: string; otherId: string }> {
+  await connectMongoose()
+
+  const base = {
+    direction: 'received',
+    meetingDate: new Date(),
+    decision: 'provisional',
+    client: { name: 'E2E Company', address: 'Dakar', phone: '', email: '' },
+    site: { name: 'Site E2E', address: 'Dakar' },
+    systems: [{ label: 'Vidéosurveillance', inventory: '12 caméras, 1 NVR' }],
+    reserves: [
+      { system: 'Vidéosurveillance', description: 'Caméra hall sous-sol HS', perimeter: 'in_scope', position: 'accepted', commitment: 'Sous 10 jours', status: 'in_progress' },
+      { system: 'Vidéosurveillance', description: 'Onduleur à fournir', perimeter: 'out_of_scope', position: 'contested', positionNote: 'Équipement additionnel hors marché', status: 'open' },
+    ],
+    status: 'responded',
+    clientAcknowledgement: { status: 'pending' },
+    notes: 'NOTE INTERNE E2E — ne doit jamais être exposée au portail',
+  }
+
+  const published = await AcceptanceReport.findOneAndUpdate(
+    { numero: 'PVR-E2E-PUB' },
+    { $set: { ...base, numero: 'PVR-E2E-PUB', clientCompanyId: new mongoose.Types.ObjectId(companyClientId), publishedToClient: true, publishedAt: new Date() } },
+    { upsert: true, new: true, setDefaultsOnInsert: true }
+  ).lean() as any
+
+  const published2 = await AcceptanceReport.findOneAndUpdate(
+    { numero: 'PVR-E2E-PUB2' },
+    { $set: { ...base, numero: 'PVR-E2E-PUB2', clientCompanyId: new mongoose.Types.ObjectId(companyClientId), publishedToClient: true, publishedAt: new Date() } },
+    { upsert: true, new: true, setDefaultsOnInsert: true }
+  ).lean() as any
+
+  const draft = await AcceptanceReport.findOneAndUpdate(
+    { numero: 'PVR-E2E-DRAFT' },
+    { $set: { ...base, numero: 'PVR-E2E-DRAFT', clientCompanyId: new mongoose.Types.ObjectId(companyClientId), status: 'draft', publishedToClient: false } },
+    { upsert: true, new: true, setDefaultsOnInsert: true }
+  ).lean() as any
+
+  const other = await AcceptanceReport.findOneAndUpdate(
+    { numero: 'PVR-E2E-OTHER' },
+    { $set: { ...base, numero: 'PVR-E2E-OTHER', clientCompanyId: new mongoose.Types.ObjectId(), publishedToClient: true, publishedAt: new Date() } },
+    { upsert: true, new: true, setDefaultsOnInsert: true }
+  )
+
+  // Reset de l'accusé de réception entre deux runs
+  await AcceptanceReport.updateOne({ numero: 'PVR-E2E-PUB' }, { $set: { clientAcknowledgement: { status: 'pending' } } })
+  await AcceptanceReport.updateOne({ numero: 'PVR-E2E-PUB2' }, { $set: { clientAcknowledgement: { status: 'pending' } } })
+
+  return {
+    publishedId: String(published._id),
+    published2Id: String(published2._id),
+    draftId: String(draft._id),
+    otherId: String(other._id),
+  }
+}
+
+export async function cleanupAcceptanceFixtures(): Promise<void> {
+  await connectMongoose()
+  await AcceptanceReport.deleteMany({ numero: /^PVR-E2E-/ })
 }

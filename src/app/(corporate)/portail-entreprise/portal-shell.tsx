@@ -6,7 +6,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react'
 import {
   LayoutDashboard, FileText, Wrench, FolderKanban,
   Receipt, LifeBuoy, ChevronLeft, Menu, X, LogOut,
-  ChevronRight, Settings, BarChart2, Activity, ClipboardList,
+  ChevronRight, Settings, BarChart2, Activity, ClipboardList, ClipboardCheck,
   User, Search, PackageSearch, FileSignature, MoreHorizontal, Boxes, CalendarDays
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -20,6 +20,7 @@ const navItems = [
   { href: '/portail-entreprise/interventions', label: 'Interventions', icon: Wrench },
   { href: '/portail-entreprise/agenda', label: 'Agenda', icon: CalendarDays },
   { href: '/portail-entreprise/projets', label: 'Projets', icon: FolderKanban },
+  { href: '/portail-entreprise/receptions', label: 'Réceptions', icon: ClipboardCheck },
   { href: '/portail-entreprise/parc', label: 'Mon parc', icon: Boxes },
   { href: '/portail-entreprise/documents', label: 'Devis & Factures', icon: Receipt },
   { href: '/portail-entreprise/finances', label: 'Finances', icon: BarChart2 },
