@@ -151,6 +151,52 @@ function writeReports(outDir, report) {
   fs.writeFileSync(path.join(outDir, 'validation-report.md'), markdownReport(report));
 }
 
+function uploadEntries(report) {
+  return report.entries.map((e) => ({
+    productId: e.product.id,
+    name: e.product.name,
+    platform: e.product.platform,
+    sourceUrl: e.product.sourceUrl,
+    image: e.product.image,
+    priceFcfa: e.product.priceFcfa,
+    price1688: e.product.price1688,
+    searchUrl: e.searchUrl,
+    error: e.error,
+    candidates: e.candidates.map((c) => ({
+      offerId: c.offerId,
+      offerUrl: c.offerUrl,
+      title: c.title,
+      priceCny: c.priceCny,
+      moq: c.moq,
+      salesCount: c.salesCount,
+      shopName: c.shopName,
+      imageUrl: c.imageUrl,
+      visualScore: c.visualScore,
+      rank: c.rank,
+      verdict: c.validation?.verdict,
+      confidence: c.validation?.confidence,
+      reason: c.validation?.reason,
+      priceNote: c.validation?.priceNote,
+    })),
+  }));
+}
+
+async function uploadRun(base, cookie, report) {
+  const res = await fetch(`${base}/api/admin/reconcile-1688`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', Authorization: `Bearer ${cookie}` },
+    body: JSON.stringify({
+      action: 'upload',
+      label: `validation ${report.generatedAt.slice(0, 16)} (${report.summary.entries} produits)`,
+      model: report.model,
+      entries: uploadEntries(report),
+    }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.success) throw new Error(`upload HTTP ${res.status}: ${data.error || 'erreur'}`);
+  return data;
+}
+
 async function main() {
   const options = parseArgs(process.argv.slice(2));
   const reportPath = path.resolve(options.report || path.join(__dirname, '..', '..', '..', 'data', 'scrape-1688', 'reconcile-sample', 'validation-5', 'sample-report.json'));
@@ -183,7 +229,7 @@ async function main() {
         .sort((a, b) => (b.visualScore || 0) - (a.visualScore || 0))
         .slice(0, top);
       const prompt = buildPrompt(entry.product, candidates.map(compactCandidate));
-      const out = { product: entry.product, candidates };
+      const out = { product: entry.product, candidates, searchUrl: entry.search?.searchUrl };
       report.entries.push(out);
       console.log(`[${index + 1}/${entries.length}] ${entry.product.name} — ${candidates.length} candidats a juger`);
       if (options['dry-run']) {
@@ -215,6 +261,14 @@ async function main() {
       }
       writeReports(outDir, report);
       await sleep(400);
+    }
+    if (!options['dry-run'] && !options['no-upload'] && report.entries.some((e) => !e.error)) {
+      try {
+        const uploaded = await uploadRun(base, cookie, report);
+        console.log(`versement admin -> run ${uploaded.runId} (${uploaded.summary?.total ?? '?'} entrees) — voir /admin/reconciliation`);
+      } catch (error) {
+        console.log(`versement admin impossible (non bloquant): ${error.message || error}`);
+      }
     }
   } finally {
     await browser.close().catch(() => {});

@@ -96,6 +96,7 @@ export const PAGE_RULES: RouteRule[] = [
   { prefix: '/admin/marketplace/points-retrait', domain: 'admin', access: { staffRoles: ['ADMIN', 'SUPER_ADMIN'] }, note: 'DDM+ : points de retrait par quartier' },
   { prefix: '/admin/marketplace/tunnel', domain: 'admin', access: { staffRoles: ['ADMIN', 'SUPER_ADMIN'] }, note: 'DDM+ : tunnel visites → groupes → paiements, ambassadeurs, revendeurs' },
   { prefix: '/admin/marketplace/avis', domain: 'admin', access: { staffRoles: ['ADMIN', 'SUPER_ADMIN', 'PRODUCT_MANAGER'] }, note: 'DDM+ : modération des avis produits (avis sans achat vérifié)' },
+  { prefix: '/admin/reconciliation', domain: 'admin', access: { staffRoles: ['ADMIN', 'SUPER_ADMIN', 'PRODUCT_MANAGER'] }, note: 'DDM+ : réconciliation des prix fournisseurs sur 1688 (validation humaine avant application) → sous-domaine market' },
   { prefix: '/admin', domain: 'admin', access: { staffRoles: ['ADMIN', 'SUPER_ADMIN'] }, note: 'Console unique des 3 domaines — à éclater en sections namespacées' },
   { prefix: '/admin-reports', domain: 'admin', access: { staffRoles: ['ADMIN', 'SUPER_ADMIN'] } },
   { prefix: '/admin-prix', domain: 'admin', access: { staffRoles: ['ADMIN', 'SUPER_ADMIN', 'PRODUCT_MANAGER'] }, note: 'Édition prix produits → sous-domaine market' },
@@ -295,6 +296,7 @@ export const MODEL_DOMAINS: Record<string, Domain> = {
 
   // Market
   Product: 'market',
+  ReconcileRun: 'market',
   ProductCategory: 'market',
   ProductQuestion: 'market',
   Order: 'market',

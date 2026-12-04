@@ -436,6 +436,12 @@ const menuSections: MenuSection[] = [
             href: '/admin/fournisseurs'
           },
           {
+            id: 'reconciliation',
+            label: 'Réconciliation 1688',
+            icon: Scale,
+            href: '/admin/reconciliation'
+          },
+          {
             id: 'marketplace-sourcing',
             label: 'Trouvez-moi (sourcing)',
             icon: Search,

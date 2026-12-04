@@ -84,5 +84,21 @@ le calcul reproduit cart-calculator et est vérifié contre /api/pricing/quote.
   appelle `qwenChat` directement, avec la page HITL.
   Avant tout passage à l'échelle, confirmer aussi le filtre exact : l'API catalogue interrogeait
   952 produits dans l'environnement de test, pas seulement les 334 Alibaba + 40 AliExpress attendus.
-- [ ] Page admin de réconciliation HITL
+- [x] Page admin de réconciliation HITL (04/12/2026) — `/admin/reconciliation` :
+  modèle `ReconcileRun` (entrées + candidats verdictés embarqués), API
+  `/api/admin/reconcile-1688` (GET liste/détail, POST upload/apply, PATCH décision),
+  entrée « Réconciliation 1688 » dans le menu Sourcing & Import. L'application
+  forwarde vers `PATCH /api/products` (recalcul pricing existant réutilisé) avec
+  `sourcing.platform='1688'`, `inlandTransportCny: 0` — prix domestique, pas de
+  majoration 15 ¥/article. `validate.js` verse automatiquement le run après validation
+  (`--no-upload` pour désactiver) — **nécessite le déploiement de la route en prod**.
+  Limites connues : le prix carte reste le minimum variante (le lien fiche 1688 est
+  dans la page pour vérification) ; pas encore d'application en lot.
+- [x] Batch 20 produits (accessoires tech + industriel, 04/12/2026) — extraction
+  20/20, validation 18/20 avec candidat valide, 0 erreur. Raspberry Pi 5 rejeté une
+  seconde fois (accessoires), passerelle Modbus en `meme_type` 65 % (à revoir),
+  onduleur en `meme_type` 85 % — les cas douteux restent bien en dessous de
+  `meme_modele`. Rapport : `data/scrape-1688/reconcile-sample/batch-20/validation-report.md`.
+- [ ] Ouverture des fiches 1688 pour prix de variante exact avant application
+  (extract-offer réparé pour titre/prix, galerie à fiabiliser)
 - [ ] Traitement en lot (chunks prudents — VM 1,8 Go, concurrence limitée)
