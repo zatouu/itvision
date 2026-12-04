@@ -99,6 +99,15 @@ le calcul reproduit cart-calculator et est vérifié contre /api/pricing/quote.
   seconde fois (accessoires), passerelle Modbus en `meme_type` 65 % (à revoir),
   onduleur en `meme_type` 85 % — les cas douteux restent bien en dessous de
   `meme_modele`. Rapport : `data/scrape-1688/reconcile-sample/batch-20/validation-report.md`.
-- [ ] Ouverture des fiches 1688 pour prix de variante exact avant application
-  (extract-offer réparé pour titre/prix, galerie à fiabiliser)
+- [x] Ouverture des fiches 1688 pour prix de variante exact (04/12/2026) —
+  `enrich.js` : 18/18 fiches enrichies, 0 erreur. Preuve d'utilité immédiate :
+  plusieurs prix carte étaient des variantes-leurre (câble ¥1 → vrai ¥6-8.1,
+  batterie mini ¥11.5 → ¥14.5-16.5, écouteurs ¥6.5 → ¥8-10). L'application prend
+  le minimum conservateur des variantes (`variantMin`) ; la page admin affiche
+  la plage + alerte « prix carte leurre ». Limite : `meme_type` exact de la variante
+  vendue reste un jugement humain (ex. capacité de la clé USB ¥14.8-193.9).
+  Galerie images de l'extracteur toujours à fiabiliser.
+- [x] Versement batch-20 en prod (04/12/2026) — run visible dans `/admin/reconciliation`,
+  100 verdicts + 18 détails variantes. `validate.js --upload-only` verse un rapport
+  existant sans rejouer le LLM. Action `delete` sur l'API pour retirer un run.
 - [ ] Traitement en lot (chunks prudents — VM 1,8 Go, concurrence limitée)
