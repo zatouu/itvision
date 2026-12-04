@@ -62,6 +62,14 @@ function sanitizeEntry(raw: unknown): IReconcileEntry | null {
         confidence: cleanNum(o.confidence),
         reason: cleanText(o.reason, 250),
         priceNote: cleanText(o.priceNote, 180),
+        priceReliability: cleanText(o.priceReliability, 40),
+        offerDetail: o.offerDetail && typeof o.offerDetail === 'object' ? {
+          pagePrice: cleanNum((o.offerDetail as Record<string, unknown>).pagePrice),
+          variantMin: cleanNum((o.offerDetail as Record<string, unknown>).variantMin),
+          variantMax: cleanNum((o.offerDetail as Record<string, unknown>).variantMax),
+          variantCount: cleanNum((o.offerDetail as Record<string, unknown>).variantCount),
+          variantUniform: (o.offerDetail as Record<string, unknown>).variantUniform === true,
+        } : undefined,
       }
     })
     .filter(Boolean) as IReconcileEntry['candidates']
@@ -147,6 +155,11 @@ export async function POST(request: NextRequest) {
     if (entry.status !== 'approved') return NextResponse.json({ error: 'Entrée non approuvée' }, { status: 400 })
     const candidate = entry.candidates.find((c: { offerId: string }) => c.offerId === entry.approvedOfferId)
     if (!candidate || !(candidate.priceCny! > 0)) return NextResponse.json({ error: 'Candidat approuvé sans prix' }, { status: 400 })
+    // Prix conservateur : le prix carte est souvent celui d'une variante leurre.
+    // Si la fiche a été ouverte (phase 2), on applique le minimum des vraies variantes.
+    const effectivePrice = candidate.offerDetail?.variantMin && candidate.offerDetail.variantMin > (candidate.priceCny || 0)
+      ? candidate.offerDetail.variantMin
+      : candidate.priceCny
 
     // Application = mise à jour produit par la route existante (recalcul pricing compris) :
     // on lui forward l'authentification du staff pour conserver ses contrôles.
@@ -154,14 +167,14 @@ export async function POST(request: NextRequest) {
     // le transport intérieur ~5 ¥/commande est couvert par le taux fixe (cf. CHANTIER.md).
     const patchPayload = {
       id: productId,
-      price1688: candidate.priceCny,
+      price1688: effectivePrice,
       price1688Currency: 'CNY',
       sourcing: {
         platform: '1688',
         externalId: candidate.offerId,
         productUrl: candidate.offerUrl || `https://detail.1688.com/offer/${candidate.offerId}.html`,
         supplierName: candidate.shopName,
-        sourcePrice: candidate.priceCny,
+        sourcePrice: effectivePrice,
         sourceCurrency: 'CNY',
         inlandTransportCny: 0,
         notes: `Réconcilié visuel+LLM depuis ${entry.platform || 'import initial'} — verdict ${candidate.verdict || '?'} confiance ${candidate.confidence ?? '?'}% (run ${runId})`,
@@ -187,7 +200,7 @@ export async function POST(request: NextRequest) {
     entry.reviewedBy = entry.reviewedBy || String(auth.user!.id)
     recomputeSummary(run)
     await run.save()
-    return NextResponse.json({ success: true, productId, price1688: candidate.priceCny })
+    return NextResponse.json({ success: true, productId, price1688: effectivePrice })
   }
 
   return NextResponse.json({ error: 'Action inconnue' }, { status: 400 })

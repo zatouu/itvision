@@ -26,6 +26,8 @@ interface Candidate {
   confidence?: number
   reason?: string
   priceNote?: string
+  priceReliability?: string
+  offerDetail?: { variantMin?: number; variantMax?: number }
 }
 
 interface Entry {
@@ -232,6 +234,11 @@ export default function ReconciliationAdminPage() {
                         )}
                         {badge && <span className={`rounded px-1.5 py-0.5 text-xs ${badge.color}`}>{badge.label} {chosenCandidate.confidence ?? '?'}%</span>}
                         <span className="text-xs text-gray-500">MOQ {chosenCandidate.moq ?? '?'} · {chosenCandidate.shopName}</span>
+                        {chosenCandidate.offerDetail?.variantMin != null && (
+                          <span className={`rounded px-1.5 py-0.5 text-xs ${chosenCandidate.priceReliability === 'fiable' ? 'bg-gray-100 text-gray-600' : 'bg-orange-100 text-orange-800'}`}>
+                            variantes ¥{chosenCandidate.offerDetail.variantMin}–{chosenCandidate.offerDetail.variantMax}{chosenCandidate.priceReliability === 'carte_sous_variante' ? ' ⚠ prix carte leurre' : ''}
+                          </span>
+                        )}
                       </div>
                       <div className="mt-1 truncate text-xs text-gray-500" title={chosenCandidate.title}>{chosenCandidate.title}</div>
                       {chosenCandidate.reason && <div className="mt-1 text-xs text-gray-600">LLM : {chosenCandidate.reason}{chosenCandidate.priceNote ? ` — prix : ${chosenCandidate.priceNote}` : ''}</div>}

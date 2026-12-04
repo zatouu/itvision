@@ -177,6 +177,15 @@ function uploadEntries(report) {
       confidence: c.validation?.confidence,
       reason: c.validation?.reason,
       priceNote: c.validation?.priceNote,
+      priceReliability: c.priceReliability,
+      offerDetail: c.offerDetail && !c.offerDetail.error ? {
+        pagePrice: c.offerDetail.pagePrice,
+        variantMin: c.offerDetail.variantMin,
+        variantMax: c.offerDetail.variantMax,
+        variantCount: c.offerDetail.variantCount,
+        variantUniform: c.offerDetail.variantUniform,
+        priceTiers: c.offerDetail.priceTiers,
+      } : undefined,
     })),
   }));
 }

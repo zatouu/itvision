@@ -15,6 +15,14 @@ export interface IReconcileCandidate {
   confidence?: number
   reason?: string
   priceNote?: string
+  priceReliability?: string
+  offerDetail?: {
+    pagePrice?: number
+    variantMin?: number
+    variantMax?: number
+    variantCount?: number
+    variantUniform?: boolean
+  }
 }
 
 export interface IReconcileEntry {
@@ -67,6 +75,14 @@ const CandidateSchema = new Schema<IReconcileCandidate>({
   confidence: Number,
   reason: String,
   priceNote: String,
+  priceReliability: String,
+  offerDetail: {
+    pagePrice: Number,
+    variantMin: Number,
+    variantMax: Number,
+    variantCount: Number,
+    variantUniform: Boolean,
+  },
 }, { _id: false })
 
 const EntrySchema = new Schema<IReconcileEntry>({
