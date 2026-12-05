@@ -110,4 +110,10 @@ le calcul reproduit cart-calculator et est vérifié contre /api/pricing/quote.
 - [x] Versement batch-20 en prod (04/12/2026) — run visible dans `/admin/reconciliation`,
   100 verdicts + 18 détails variantes. `validate.js --upload-only` verse un rapport
   existant sans rejouer le LLM. Action `delete` sur l'API pour retirer un run.
+- [ ] Prix par variante sur les fiches DDM (décision 04/12/2026) : le prix minimal
+  peut rester le prix affiché par défaut (même logique que 1688), mais les variantes
+  de la fiche produit doivent porter leurs vrais prix — ex. clé USB 16/32/64/128 Go
+  à des prix différents. L'enrichissement relève déjà `variantPrices` par option ;
+  l'application devra les mapper sur les variantes DDM (correspondance nom/couleur/
+  capacité — probablement LLM + validation humaine pour les cas ambigus).
 - [ ] Traitement en lot (chunks prudents — VM 1,8 Go, concurrence limitée)
