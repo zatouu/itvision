@@ -36,6 +36,7 @@ interface CompareExternalResponse {
   external?: ExternalProduct;
   matches?: ExternalMatch[];
   matchConfidence?: 'high' | 'medium' | 'low' | 'none' | string;
+  priceMatch?: { outcome?: string; message?: string };
 }
 
 const positiveNumber = (value: unknown): number | null =>
@@ -229,6 +230,16 @@ function CompareResult({ result, fallbackUrl, onSourcing }: { result: CompareExt
                 : 'prix équivalent — avec livraison, douane et garantie comprises chez DDM'}
           </p>
           <p className="mt-0.5 text-[11px] opacity-80">Comparaison marchandise contre marchandise, hors frais de livraison et douane côté {merchant}.</p>
+          {delta < 0 && result.priceMatch?.message && (
+            <p className="mt-2 rounded-lg bg-white/70 px-2.5 py-2 text-[12px] font-semibold text-emerald-900 dark:bg-emerald-900/40 dark:text-emerald-100">
+              🏷️ Garantie meilleur prix : {result.priceMatch.message}
+            </p>
+          )}
+          {delta < 0 && !result.priceMatch?.message && (
+            <p className="mt-2 text-[11px] font-semibold opacity-90">
+              Trouvé moins cher ? Laissez votre numéro ci-dessus — on vérifie et on s’aligne ou on fait mieux.
+            </p>
+          )}
         </div>
       ) : (
         <p className="mt-3 rounded-xl bg-slate-100 px-3 py-2 text-[12px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
@@ -247,6 +258,7 @@ export default function ExternalCompare({ productName }: { productName?: string 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState<CompareExternalResponse | null>(null);
+  const [contact, setContact] = useState('');
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement | null>(null);
 
@@ -270,7 +282,7 @@ export default function ExternalCompare({ productName }: { productName?: string 
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url: trimmed }),
+        body: JSON.stringify({ url: trimmed, contact: contact.trim() || undefined }),
       });
       const data = await response.json().catch(() => null) as CompareExternalResponse | null;
       if (!response.ok || data?.success === false) {
@@ -309,7 +321,7 @@ export default function ExternalCompare({ productName }: { productName?: string 
             </span>
             <div className="min-w-0">
               <p className="text-[13px] font-bold text-slate-900 dark:text-white">Vous l’avez vu ailleurs ?</p>
-              <p className="mt-0.5 text-[12px] leading-snug text-slate-500 dark:text-slate-400">Collez le lien — on vous dit si c’est une bonne affaire.</p>
+              <p className="mt-0.5 text-[12px] leading-snug text-slate-500 dark:text-slate-400">Moins cher ailleurs ? Collez le lien — on s’aligne ou on fait mieux.</p>
             </div>
           </div>
           <Button type="button" variant="outline" size="sm" className="w-full shrink-0 sm:w-auto" onClick={() => setExpanded(true)}>
@@ -328,7 +340,7 @@ export default function ExternalCompare({ productName }: { productName?: string 
         </span>
         <div className="min-w-0">
           <h2 id={`${inputId}-title`} className="text-[13px] font-bold text-slate-900 dark:text-white">Vous l’avez vu ailleurs ?</h2>
-          <p className="mt-0.5 text-[12px] leading-snug text-slate-500 dark:text-slate-400">Collez le lien — on vous dit si c’est une bonne affaire.</p>
+          <p className="mt-0.5 text-[12px] leading-snug text-slate-500 dark:text-slate-400">Moins cher ailleurs ? Collez le lien — on s’aligne ou on fait mieux.</p>
         </div>
       </div>
       <form className="mt-3 flex flex-col gap-2 sm:flex-row" onSubmit={submit}>
@@ -352,6 +364,16 @@ export default function ExternalCompare({ productName }: { productName?: string 
           {loading ? 'Lecture de la page…' : 'Comparer les prix'}
         </Button>
       </form>
+      <input
+        type="text"
+        inputMode="tel"
+        autoComplete="tel"
+        value={contact}
+        onChange={event => setContact(event.target.value)}
+        placeholder="Votre numéro (facultatif) — pour la réponse garantie prix"
+        aria-label="Numéro de contact facultatif"
+        className="mt-2 min-h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-[13px] text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+      />
       {error && (
         <p id={`${inputId}-error`} role="alert" className="mt-2 text-sm font-semibold text-red-700 dark:text-red-300">{error}</p>
       )}

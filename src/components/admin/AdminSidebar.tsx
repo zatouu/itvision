@@ -442,6 +442,12 @@ const menuSections: MenuSection[] = [
             href: '/admin/reconciliation'
           },
           {
+            id: 'prix-alignes',
+            label: 'Garantie meilleur prix',
+            icon: Scale,
+            href: '/admin/prix-alignes'
+          },
+          {
             id: 'marketplace-sourcing',
             label: 'Trouvez-moi (sourcing)',
             icon: Search,
