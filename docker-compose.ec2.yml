@@ -159,6 +159,8 @@ services:
       SOURCING_MARGIN_RATE: ${SOURCING_MARGIN_RATE:-15}
       # Worker agents (Chromium) : désactivé tant que la mémoire de l'EC2 n'est pas confirmée
       AGENT_WORKER_ENABLED: ${AGENT_WORKER_ENABLED:-false}
+      AGENT_WORKER_TYPES: ${AGENT_WORKER_TYPES:-}
+      AGENT_WORKER_EXCLUDE: ${AGENT_WORKER_EXCLUDE:-}
       # ── Mobile route refresh throttling (provider app) ─────
       ROUTE_REFRESH_MIN_MS: ${ROUTE_REFRESH_MIN_MS:-60000}
       ROUTE_REFETCH_MIN_MOVE_M: ${ROUTE_REFETCH_MIN_MOVE_M:-250}

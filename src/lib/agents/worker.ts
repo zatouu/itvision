@@ -39,6 +39,20 @@ const ENABLED_TYPES = (process.env.AGENT_WORKER_TYPES || '')
   .map((t) => t.trim())
   .filter(Boolean)
 
+// AGENT_WORKER_EXCLUDE=sourcing_scan,sourcing_request → ce worker prend tout
+// SAUF ces types. Cas d'usage : l'EC2 traite modération et agents corporate,
+// mais ne doit jamais claîmer les jobs navigateur — ils échoueraient contre
+// l'anti-bot datacenter et bloqueraient le worker local résidentiel.
+const EXCLUDED_TYPES = (process.env.AGENT_WORKER_EXCLUDE || '')
+  .split(',')
+  .map((t) => t.trim())
+  .filter(Boolean)
+
+function typeAllowed(type: string): boolean {
+  if (EXCLUDED_TYPES.includes(type)) return false
+  return ENABLED_TYPES.length === 0 || ENABLED_TYPES.includes(type)
+}
+
 const RUNNERS: Record<string, (job: any, signal?: AbortSignal) => Promise<void>> = {
   product_moderation: (job) => runProductModeration(String(job._id), job.refId),
   sourcing_scan: (job, signal) => runSourcingScan(job, signal),
@@ -67,7 +81,7 @@ async function tick(): Promise<boolean> {
   const allowedTypes = Object.keys(RUNNERS).filter(
     (t) =>
       !(TYPE_POOL[t] && saturatedPools.has(TYPE_POOL[t])) &&
-      (ENABLED_TYPES.length === 0 || ENABLED_TYPES.includes(t))
+      typeAllowed(t)
   )
   if (allowedTypes.length === 0) return false
 
@@ -129,7 +143,7 @@ export function startAgentWorker() {
     return
   }
   started = true
-  const recoveryTypes = Object.keys(RUNNERS).filter(type => ENABLED_TYPES.length === 0 || ENABLED_TYPES.includes(type))
+  const recoveryTypes = Object.keys(RUNNERS).filter(typeAllowed)
   let polling = false
   let lastRecoveryAt = 0
   const loop = async () => {

@@ -462,6 +462,8 @@ jobs:
             echo "LLM_TEXT_PROVIDER=${{ vars.LLM_TEXT_PROVIDER }}" >> .env.ec2
             echo "ALIEXPRESS_RAPIDAPI_KEY=${{ secrets.ALIEXPRESS_RAPIDAPI_KEY }}" >> .env.ec2
             echo "AGENT_WORKER_ENABLED=${{ vars.AGENT_WORKER_ENABLED || 'false' }}" >> .env.ec2
+            echo "AGENT_WORKER_TYPES=${{ vars.AGENT_WORKER_TYPES }}" >> .env.ec2
+            echo "AGENT_WORKER_EXCLUDE=${{ vars.AGENT_WORKER_EXCLUDE }}" >> .env.ec2
             
 
             # Login au registre GHCR avec le token GitHub natif (packages: write déjà accordé)
