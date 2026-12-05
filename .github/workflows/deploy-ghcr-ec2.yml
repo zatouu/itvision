@@ -64,6 +64,43 @@ jobs:
       - name: Schemas et precontrole de production
         run: npm run test:production-readiness
 
+  # Audit des dépendances — chaîne d'approvisionnement.
+  # NON BLOQUANT volontairement (phase « mesurer ») : un projet existant a un
+  # stock de vulnérabilités ; bloquer le déploiement du jour au lendemain ferait
+  # ignorer l'alarme, ce qui est pire que pas d'alarme. Progression prévue :
+  # mesurer → traiter le stock → durcir en gate bloquant (retirer continue-on-error).
+  security-deps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install (lockfile exact)
+        run: npm ci --legacy-peer-deps --no-audit --no-fund
+
+      # --audit-level=high : le bruit vit dans moderate/low, le risque réel dans
+      # high/critical. --omit=dev : seul le code qui part en production compte ici
+      # (les vulnérabilités des outils de build sont un sujet séparé, plus faible).
+      - name: Audit production (high/critical)
+        run: npm audit --omit=dev --audit-level=high || true
+
+      - name: Résumé dans le rapport de job
+        run: |
+          echo "## Audit dépendances (production, high/critical)" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          npm audit --omit=dev --audit-level=high 2>&1 | tail -30 >> "$GITHUB_STEP_SUMMARY" || true
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
   # Recette API et navigateur sur une base jetable
   # e2e:
   #   runs-on: ubuntu-latest

@@ -1,0 +1,57 @@
+# Dependabot — chaîne d'approvisionnement, couche « détecter ».
+#
+# Deux mécanismes distincts :
+#  1. security updates (automatique, pas de config nécessaire) : GitHub croise
+#     le dependency graph avec la base GHSA en CONTINU — une CVE publiée demain
+#     sur une dépendance installée hier ouvre une PR de correctif immédiatement.
+#  2. version updates (ci-dessous) : fraîcheur planifiée, petites PR groupées
+#     pour éviter l'avalanche — une PR géante de 40 packages ne se relit pas,
+#     elle se merge aveuglément ou pourrit ouverte.
+#
+# Le triplet reproductible : package-lock.json reste la source de vérité du build
+# (npm ci), dependabot ne fait que proposer des mises à jour du lockfile.
+
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Africa/Dakar
+    open-pull-requests-limit: 5
+    # Versions patch+minor groupées par famille — la relecture reste humainement
+    # possible. Les majors restent des PR individuelles (risque de rupture).
+    groups:
+      production-minor-patch:
+        dependency-type: production
+        update-types: ['minor', 'patch']
+      dev-minor-patch:
+        dependency-type: development
+        update-types: ['minor', 'patch']
+    labels: ['dependencies', 'security-review']
+    commit-message:
+      prefix: chore(deps)
+    # Cooldown : ne pas proposer les versions publiées depuis moins de 7 jours.
+    # Une fraction non triviale des packages malveillants est détectée et yankée
+    # dans les premiers jours — la fraîcheur aveugle est un risque supply chain.
+    cooldown:
+      default-days: 7
+    # Ne jamais auto-merger : la CI quality gate décide, un humain valide.
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    labels: ['dependencies', 'security-review']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    labels: ['dependencies', 'ci']
+    # Les actions tierces sont elles-mêmes un vecteur supply chain :
+    # une action compromise exécute dans CI avec tes secrets de déploiement.
