@@ -773,8 +773,27 @@ function DetailPanel({
               </a>
             </Section>
           )}
-          {/* Recherche automatique (démon local) */}
-          <ScanAutoPanel requestId={request._id} />
+          {/* Recherche automatique (démon local) — un clic pré-remplit la proposition */}
+          <ScanAutoPanel requestId={request._id} onUseProduct={(p) => {
+            const rate = Number(proposal.exchangeRate) || p.exchangeRate || 100
+            const costCny = Number(p.price1688) || 0
+            setProposal((prev) => ({
+              ...prev,
+              productName: p.name || prev.productName,
+              productImage: p.image || p.gallery?.[0] || prev.productImage,
+              supplierUrl: p.sourcing?.productUrl || prev.supplierUrl,
+              supplierName: p.sourcing?.supplierName || prev.supplierName,
+              sourcePlatform: ['1688', 'alibaba', 'aliexpress'].includes(p.sourcing?.platform) ? p.sourcing.platform : prev.sourcePlatform,
+              price1688: costCny || prev.price1688,
+              productCostFCFA: costCny ? Math.round(costCny * rate) : prev.productCostFCFA,
+              weightKg: p.weightKg || prev.weightKg,
+              lengthCm: p.lengthCm || prev.lengthCm,
+              widthCm: p.widthCm || prev.widthCm,
+              heightCm: p.heightCm || prev.heightCm,
+            }))
+            setPropSuccess('Brouillon « ' + (p.name || '').slice(0, 40) + '… » appliqué — vérifie quantité, transport et délai avant envoi.')
+            setPropError(null)
+          }} />
           {/* Résultats recherche externe (1688 / AliExpress / Alibaba) */}
           {request.externalSearchResults && request.externalSearchResults.length > 0 && (
             <Section title={`Résultats externes (${request.externalSearchResults.length})`}>
@@ -1085,16 +1104,18 @@ function initProposalDraft(req: SourcingRow): ProposalDraft {
 
 
 /** Panneau de la recherche automatique (scan démon local) liée à la demande. */
-function ScanAutoPanel({ requestId }: { requestId: string }) {
+function ScanAutoPanel({ requestId, onUseProduct }: { requestId: string; onUseProduct?: (p: any) => void }) {
   const [scan, setScan] = useState<any>(null)
+  const [scanProducts, setScanProducts] = useState<any[]>([])
   const [loaded, setLoaded] = useState(false)
   useEffect(() => {
     let alive = true
     setScan(null)
+    setScanProducts([])
     setLoaded(false)
     fetch('/api/admin/market/sourcing/' + requestId, { credentials: 'include' })
       .then((r) => r.json())
-      .then((j) => { if (alive) { setScan(j?.scan || null); setLoaded(true) } })
+      .then((j) => { if (alive) { setScan(j?.scan || null); setScanProducts(Array.isArray(j?.scanProducts) ? j.scanProducts : []); setLoaded(true) } })
       .catch(() => { if (alive) setLoaded(true) })
     return () => { alive = false }
   }, [requestId])
@@ -1128,7 +1149,33 @@ function ScanAutoPanel({ requestId }: { requestId: string }) {
         {(pr.imported ?? 0) > 0 && <span className="font-semibold text-emerald-700">{pr.imported} brouillons créés</span>}
         {(pr.rejected ?? 0) > 0 && <span>{pr.rejected} écartés</span>}
       </div>
-      {(pr.imported ?? 0) > 0 && (
+      {scanProducts.length > 0 && (
+        <ul className="mt-2 space-y-1.5">
+          {scanProducts.map((p) => (
+            <li key={p._id} className="flex items-center gap-2 rounded-lg border border-violet-100 bg-white px-2 py-1.5">
+              {(p.image || p.gallery?.[0]) && (
+                <img src={p.image || p.gallery[0]} alt="" referrerPolicy="no-referrer" className="h-9 w-9 shrink-0 rounded border border-stone-100 object-cover" />
+              )}
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[11px] font-medium text-stone-800">{p.name}</p>
+                <p className="text-[10px] text-stone-500">
+                  ¥{p.price1688 ?? '?'}{p.weightKg ? ` · ${p.weightKg} kg` : ''}
+                </p>
+              </div>
+              {onUseProduct && (
+                <button
+                  type="button"
+                  onClick={() => onUseProduct(p)}
+                  className="shrink-0 rounded-md bg-violet-600 px-2 py-1 text-[10px] font-semibold text-white hover:bg-violet-700"
+                >
+                  Utiliser comme base
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {(pr.imported ?? 0) > 0 && scanProducts.length === 0 && (
         <a href="/admin/produits" className="mt-1 inline-block text-[11px] font-medium text-violet-700 hover:underline">
           Voir les brouillons pour construire la proposition →
         </a>

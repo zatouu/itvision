@@ -55,7 +55,18 @@ export async function GET(
   // Scan automatique lié (recherche démon local déclenchée à la création)
   const { ScrapeJob } = await import('@/lib/models/ScrapeJob')
   const scan = await ScrapeJob.findOne({ sourcingRequestId: id }).sort({ createdAt: -1 }).lean()
-  return NextResponse.json({ success: true, request: doc, scan: scan || null })
+  // Brouillons importés par le scan : données clés pour pré-remplir la proposition
+  // en un clic au lieu de tout recopier à la main — c'est ça qui comprime le délai.
+  let scanProducts: any[] = []
+  const productIds = (scan as any)?.productIds
+  if (Array.isArray(productIds) && productIds.length > 0) {
+    const { default: Product } = await import('@/lib/models/Product')
+    const ids = productIds.filter((x: unknown) => mongoose.isValidObjectId(x)).slice(0, 12)
+    scanProducts = await Product.find({ _id: { $in: ids } })
+      .select('name image price1688 price1688Currency exchangeRate weightKg lengthCm widthCm heightCm gallery sourcing.platform sourcing.supplierName sourcing.productUrl sourcing.sourceCurrency')
+      .lean()
+  }
+  return NextResponse.json({ success: true, request: doc, scan: scan || null, scanProducts })
 }
 
 export async function PATCH(
