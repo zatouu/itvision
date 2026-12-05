@@ -91,8 +91,8 @@ Boucle complète : client poste lien → moteur de décision (plancher marge dé
 État : quality gates solides (type-check, domaines, boundaries, capabilities, pricing) mais sécurité quasi absente — `npm ci --no-audit` partout, aucun scan.
 
 Progression prévue (chaque brique avec son pourquoi) :
-1. Audit dépendances + Dependabot — qui est vulnérable dans la chaîne d'appro
-2. Secret scanning + push protection GitHub
+1. ✅ Audit dépendances + Dependabot (2026-12-05 — groupé, cooldown 7 j ; audit non-bloquant, phase mesure)
+2. ✅ Secret scanning + push protection (2026-12-05 — repo public, activés au niveau repo)
 3. SAST CodeQL — analyse statique du code
 4. Scan conteneur Trivy sur l'image GHCR — la surface d'attaque livrée
 5. SBOM — l'inventaire de ce qu'on embarque
