@@ -20,6 +20,7 @@ interface Candidate {
   moq?: number
   salesCount?: number
   shopName?: string
+  imageUrl?: string
   visualScore?: number
   rank?: number
   verdict?: 'meme_modele' | 'meme_type' | 'different'
@@ -71,6 +72,13 @@ function bestCandidate(entry: Entry): Candidate | undefined {
 function deltaPct(entry: Entry, candidate?: Candidate): number | null {
   if (!candidate?.priceCny || !entry.price1688) return null
   return Math.round(((candidate.priceCny - entry.price1688) / entry.price1688) * 1000) / 10
+}
+
+/** Images externes (alicdn anti-leech) → proxy admin ; nos uploads restent directs. */
+function proxiedImage(url: string): string {
+  if (!/^https?:\/\//i.test(url)) return url
+  if (/ddm\.sn|itvisionplus\.sn|localhost/i.test(url)) return url
+  return `/api/admin/image-proxy?url=${encodeURIComponent(url)}`
 }
 
 export default function ReconciliationAdminPage() {
@@ -204,9 +212,20 @@ export default function ReconciliationAdminPage() {
           return (
             <div key={entry.productId} className="mb-4 rounded-xl border bg-white p-4 shadow-sm">
               <div className="flex flex-col gap-4 md:flex-row">
-                {entry.image && (
-                  <img src={entry.image} alt="" className="h-20 w-20 shrink-0 rounded-lg border object-cover" />
-                )}
+                <div className="flex shrink-0 items-start gap-2">
+                  {entry.image && (
+                    <div className="text-center">
+                      <img src={proxiedImage(entry.image)} alt="" referrerPolicy="no-referrer" className="h-20 w-20 rounded-lg border object-cover" />
+                      <span className="mt-0.5 block text-[10px] font-semibold text-gray-400">DDM</span>
+                    </div>
+                  )}
+                  {chosenCandidate?.imageUrl && (
+                    <div className="text-center">
+                      <img src={proxiedImage(chosenCandidate.imageUrl)} alt="" referrerPolicy="no-referrer" className="h-20 w-20 rounded-lg border border-blue-200 object-cover" />
+                      <span className="mt-0.5 block text-[10px] font-semibold text-blue-500">candidat 1688</span>
+                    </div>
+                  )}
+                </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <Link href={`/admin/produits?search=${encodeURIComponent(entry.name)}`} className="font-semibold text-gray-900 hover:text-blue-700">
