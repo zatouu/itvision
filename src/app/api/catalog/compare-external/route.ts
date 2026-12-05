@@ -34,6 +34,9 @@ import { BASE_SHIPPING_RATES, type ShippingMethodId, type ShippingRate } from '@
 import { SOURCE_CURRENCY_RATES } from '@/lib/pricing/constants'
 import type { PricingDefaults } from '@/lib/pricing/settings'
 import ExternalPriceObservation from '@/lib/models/ExternalPriceObservation'
+import PriceMatchRequest from '@/lib/models/PriceMatchRequest'
+import Product from '@/lib/models/Product'
+import { evaluatePriceMatch } from '@/lib/market/price-match'
 import {
   fetchProtectedResource,
   parsePublicUrl,
@@ -89,11 +92,13 @@ async function handlePost(request: NextRequest): Promise<Response> {
   const limited = await applyRateLimit(request, compareLimiter)
   if (limited) return limited
 
-  // 2. Entrée { url }
+  // 2. Entrée { url, contact? } — contact optionnel pour la réponse garantie prix
   let rawUrl: string | null = null
+  let contact: string | undefined
   try {
     const body = await request.json()
     if (typeof body?.url === 'string') rawUrl = body.url.trim()
+    if (typeof body?.contact === 'string' && body.contact.trim()) contact = body.contact.trim().slice(0, 120)
   } catch {
     return errorResponse(400, 'Requête invalide')
   }
@@ -260,6 +265,78 @@ async function handlePost(request: NextRequest): Promise<Response> {
     console.warn('[compare-external] observation non persistée:', error instanceof Error ? error.message : error)
   })
 
+  // 12. Garantie meilleur prix — le lien client est moins cher que notre total
+  //     livré sur un match confiant : on évalue l'alignement (plancher de marge)
+  //     et on crée une demande HITL pour l'admin. Jamais de données de marge
+  //     exposées au public — seulement l'accusé de réception.
+  let priceMatch: { outcome: string; message: string } | undefined
+  if ((matchConfidence === 'high' || matchConfidence === 'medium') && best && priceFcfa && priceFcfa > 0) {
+    try {
+      const productDoc = await Product.findById(best.doc._id).select('name price price1688 price1688Currency').lean() as any
+      const ourTotal = matches[0]?.deliveredTotal ?? productDoc?.price ?? 0
+      if (productDoc && ourTotal > 0 && priceFcfa < ourTotal) {
+        const LOCAL_MERCHANTS = /jumia\.sn|senego|dakar|\.sn$/i
+        const externalIncludesShipping = LOCAL_MERCHANTS.test(merchant) || LOCAL_MERCHANTS.test(new URL(page.finalUrl).hostname)
+        const verdict = evaluatePriceMatch({
+          productId: String(productDoc._id),
+          productName: productDoc.name,
+          salePriceFcfa: ourTotal,
+          price1688: productDoc.price1688,
+          price1688Currency: productDoc.price1688Currency,
+          externalPriceFcfa: priceFcfa,
+          externalMerchant: merchant,
+          externalIncludesShipping,
+        })
+        // Dédupe : un seul pending par (produit, url canonique)
+        const canonicalUrl = canonicalizeExternalUrl(inputUrl).slice(0, 2000)
+        const existing = await PriceMatchRequest.findOne({
+          productId: productDoc._id,
+          url: canonicalUrl,
+          status: 'pending',
+        })
+        if (!existing) {
+          await PriceMatchRequest.create({
+            url: canonicalUrl,
+            merchant: merchant.slice(0, 120),
+            externalName: name?.slice(0, 300),
+            externalPriceFcfa: priceFcfa,
+            externalIncludesShipping,
+            productId: productDoc._id,
+            productName: productDoc.name,
+            salePriceFcfa: ourTotal,
+            price1688: productDoc.price1688,
+            confidence: matchConfidence,
+            matchScore: bestVisualScore,
+            verdict: {
+              outcome: verdict.outcome,
+              floorPriceFcfa: verdict.floorPriceFcfa,
+              suggestedPriceFcfa: verdict.suggestedPriceFcfa,
+              marginPctAtSuggested: verdict.marginPctAtSuggested,
+              deltaPct: verdict.deltaPct,
+              explanation: verdict.explanation?.slice(0, 400),
+            },
+            contact,
+          })
+        }
+        priceMatch = {
+          outcome: verdict.outcome,
+          message: verdict.outcome === 'matchable'
+            ? 'Bonne nouvelle — ce lien est moins cher. Nous vérifions et revenons vers vous très vite avec une meilleure offre.'
+            : verdict.outcome === 'already_cheaper'
+              ? 'Notre prix livré est déjà inférieur ou égal à ce lien.'
+              : 'Lien bien reçu — nous vérifions la comparabilité (transport inclus ou non) et revenons vers vous.',
+        }
+      } else if (productDoc && ourTotal > 0 && priceFcfa >= ourTotal) {
+        priceMatch = {
+          outcome: 'already_cheaper',
+          message: 'Notre prix livré à Dakar est déjà inférieur ou égal à ce lien.',
+        }
+      }
+    } catch (error) {
+      console.warn('[compare-external] évaluation price-match impossible:', error instanceof Error ? error.message : error)
+    }
+  }
+
   return NextResponse.json({
     success: true,
     external: {
@@ -273,6 +350,7 @@ async function handlePost(request: NextRequest): Promise<Response> {
     },
     matches,
     matchConfidence,
+    priceMatch,
   })
 }
 

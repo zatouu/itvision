@@ -297,6 +297,7 @@ export const MODEL_DOMAINS: Record<string, Domain> = {
   // Market
   Product: 'market',
   ReconcileRun: 'market',
+  PriceMatchRequest: 'market',
   ProductCategory: 'market',
   ProductQuestion: 'market',
   Order: 'market',
