@@ -209,6 +209,19 @@ export default function AdminSourcingRequestsPage() {
     if (selected && !items.find((i) => i._id === selected._id)) setSelected(items[0] || null)
   }, [items, selected])
 
+  // Deep-link ?id=<requestId> — utilisé par le bouton de l'email admin :
+  // la demande est ouverte directement même si elle n'est pas dans la liste filtrée.
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const wanted = new URLSearchParams(window.location.search).get('id')
+    if (!wanted || selected?._id === wanted) return
+    fetch(`/api/admin/market/sourcing/${wanted}`, { credentials: 'include' })
+      .then((r) => r.json())
+      .then((json) => { if (json?.success && json.request) setSelected(json.request) })
+      .catch(() => {})
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   const refreshDetail = useCallback(async () => {
     if (!selected) return
     try {

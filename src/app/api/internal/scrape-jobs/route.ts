@@ -4,6 +4,53 @@ import { ScrapeJob } from '@/lib/models/ScrapeJob'
 import { requireAuth } from '@/lib/jwt'
 import { notifyAdmins } from '@/lib/notify'
 
+/** Email aux admins quand un scan trouvez-moi a produit des brouillons :
+ *  le bouton ouvre directement la demande dans l'admin (deep-link ?id=),
+ *  où la proposition se pré-remplit en un clic depuis les brouillons.
+ *  Fire-and-forget — ne doit jamais bloquer ni faire échouer le PATCH. */
+async function emailAdminsSourcingReady(job: any, progress: any) {
+  try {
+    const { default: User } = await import('@/lib/models/User')
+    const { emailService } = await import('@/lib/email-service')
+    const { MARKET_BRAND, MARKET_SITE_URL } = await import('@/lib/branding')
+    const { default: SourcingRequest } = await import('@/lib/models/SourcingRequest')
+    const [admins, req] = await Promise.all([
+      User.find({ role: { $in: ['ADMIN', 'SUPER_ADMIN'] }, email: { $exists: true, $ne: '' } }).select('email name').lean() as Promise<any[]>,
+      SourcingRequest.findById(job.sourcingRequestId).select('reference title description qty').lean() as Promise<any>,
+    ])
+    const emails = [...new Set(admins.map((a) => String(a.email || '').trim()).filter(Boolean))]
+    if (emails.length === 0) return
+    const label = req?.title || (req?.description || '').slice(0, 80) || job.keywords || 'demande'
+    const url = `${MARKET_SITE_URL}/admin/market/sourcing-requests?id=${job.sourcingRequestId}`
+    const ref = job.sourcingRequestRef || req?.reference || ''
+    const html = `
+      <div style="font-family:system-ui,sans-serif;max-width:560px;margin:auto;color:#1c1917">
+        <h2 style="font-size:18px;margin:0 0 8px">Recherche trouvée — validation requise</h2>
+        <p style="margin:0 0 12px;color:#44403c">
+          Demande <b>${ref}</b> : « ${label} »${req?.qty ? ` (quantité ${req.qty})` : ''}.<br/>
+          Le scan automatique a importé <b>${progress.imported} brouillon(s)</b>
+          (${progress.found ?? 0} offres trouvées, ${progress.scraped ?? 0} analysées).
+        </p>
+        <p style="margin:0 0 16px;color:#44403c">
+          Ouvrez la demande, cliquez « Utiliser comme base » sur le bon brouillon,
+          vérifiez quantité/transport/délai puis envoyez — quelques minutes suffisent.
+        </p>
+        <a href="${url}" style="display:inline-block;background:#7c3aed;color:#fff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:10px">
+          Valider la proposition →
+        </a>
+        <p style="margin:16px 0 0;font-size:12px;color:#a8a29e">${MARKET_BRAND.name} — réponse rapide attendue par le client.</p>
+      </div>`
+    await emailService.sendEmail({
+      to: emails,
+      subject: `[Trouvez-moi ${ref}] ${progress.imported} brouillon(s) à valider — « ${label.slice(0, 50)} »`,
+      html,
+      brand: MARKET_BRAND,
+    })
+  } catch (error) {
+    console.warn('[scrape-jobs] email admins échec:', error instanceof Error ? error.message : error)
+  }
+}
+
 /** Accès : x-cron-secret (cron serveur) OU Bearer d'un admin — le démon local
  *  réutilise la session admin du Chrome de scraping, aucun secret à copier. */
 async function requireCronSecret(req: NextRequest): Promise<boolean> {
@@ -104,6 +151,9 @@ export async function PATCH(req: NextRequest) {
         actionUrl,
         metadata: { scrapeJobId: String((job as any)._id), sourcingRequestId: (job as any).sourcingRequestId },
       })
+      // Email avec bouton de validation pour les demandes trouvez-moi —
+      // l'admin n'est pas devant le panneau, l'email le ramène en un clic.
+      if ((job as any).sourcingRequestId) void emailAdminsSourcingReady(job, p)
     } else if (body.status === 'done') {
       void notifyAdmins({
         type: 'warning',
