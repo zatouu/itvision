@@ -700,6 +700,16 @@ export async function POST(req: NextRequest) {
 
         const created = await Product.create(productData)
 
+        // Chaine de moderation : chaque brouillon importe enfile une analyse
+        // (scan LangGraph et daemon scrape-jobs passent tous deux par ici).
+        // Non bloquant : un echec d'enfilement ne doit jamais casser l'import.
+        try {
+          const { enqueueAgentJob } = await import('@/lib/agents/queue')
+          await enqueueAgentJob('product_moderation', String(created._id))
+        } catch (e) {
+          console.warn('[smart-import] moderation non enfilee pour', String(created._id), (e as Error)?.message)
+        }
+
         results.push({
           index: i,
           name: raw.name,
