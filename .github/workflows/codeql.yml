@@ -1,0 +1,46 @@
+name: CodeQL (SAST)
+
+# Analyse statique de securite du code applicatif — complement de l'audit
+# dependances (qui lui regarde les packages, pas notre code).
+# Philosophie : mesure continue, pas de blocage. Les findings vivent dans
+# l'onglet Security du repo, annotes dans les PR.
+
+on:
+  push:
+    branches: [ main, feature/barakalah ]
+  pull_request:
+    branches: [ main, feature/barakalah ]
+  schedule:
+    # Hebdomadaire : les regles CodeQL evoluent, du code scanne hier peut
+    # devenir vulnerable demain sans avoir change (comme les CVE de deps).
+    - cron: '27 6 * * 1'
+
+permissions:
+  actions: read
+  contents: read
+  security-events: write
+
+jobs:
+  analyze:
+    name: Analyse javascript-typescript
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Initialiser CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+          # security-extended = requetes de securite standard + regles
+          # de severite/precision moindre. security-and-quality ajouterait
+          # les bonnes pratiques — trop de bruit pour un premier passage.
+          queries: security-extended
+
+      # JS/TS est un langage "interprete" pour CodeQL : pas de compilation
+      # requise, il extrait le graphe directement depuis les sources.
+
+      - name: Analyse CodeQL
+        uses: github/codeql-action/analyze@v3
+        with:
+          category: /language:javascript-typescript
