@@ -248,7 +248,7 @@ export async function POST(request: NextRequest) {
     // Créer l'utilisateur
     const newUser = new User({
       username,
-      email: email.toLowerCase(),
+      email: email.toLowerCase().trim(),
       passwordHash,
       name: name.trim(),
       phone: phone?.trim() || undefined,

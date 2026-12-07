@@ -28,14 +28,13 @@ export async function POST(request: NextRequest) {
     }
 
     const normalizedEmail = email.toLowerCase().trim()
-    const emailRegex = new RegExp('^' + normalizedEmail.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$', 'i')
 
     // Recherche de l'utilisateur dans la base de données
-    let user = (await User.findOne({ email: { $regex: emailRegex } }).lean()) as any
+    let user = (await User.findOne({ email: normalizedEmail }).lean()) as any
     
     // Si pas trouvé dans User, chercher dans Technician et créer le User manquant
     if (!user) {
-      const tech = await Technician.findOne({ email: { $regex: emailRegex } }).lean() as any
+      const tech = await Technician.findOne({ email: normalizedEmail }).lean() as any
       if (tech && tech.passwordHash) {
         const techPasswordValid = await bcrypt.compare(password, tech.passwordHash)
         if (techPasswordValid) {
@@ -83,7 +82,7 @@ export async function POST(request: NextRequest) {
     // Fallback: si le mot de passe échoue dans User, vérifier dans Technician
     // (les hash peuvent différer si créés par deux routes séparées)
     if (!isValidPassword && String(user.role).toUpperCase() === 'TECHNICIAN') {
-      const tech = await Technician.findOne({ email: { $regex: emailRegex } }).lean() as any
+      const tech = await Technician.findOne({ email: normalizedEmail }).lean() as any
       if (tech?.passwordHash) {
         const techPasswordValid = await bcrypt.compare(password, tech.passwordHash)
         if (techPasswordValid) {
