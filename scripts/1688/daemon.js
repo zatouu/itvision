@@ -25,6 +25,10 @@ async function api(method, body) {
     method,
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + TOKEN },
     body: body ? JSON.stringify(body) : undefined,
+    // Timeout obligatoire : une connexion figee (reboot serveur, reseau coupe
+    // au milieu d'un poll) bloquerait la boucle pour toujours sans ce signal —
+    // process vivant mais zombie, invisible pour tout watchdog de processus.
+    signal: AbortSignal.timeout(20000),
   });
   return res.json().catch(() => ({}));
 }
