@@ -108,6 +108,29 @@ export async function GET(request: NextRequest) {
     if (!/^[a-f0-9]{24}$/i.test(runId)) return NextResponse.json({ error: 'runId invalide' }, { status: 400 })
     const run = await ReconcileRun.findById(runId).lean()
     if (!run) return NextResponse.json({ error: 'Run introuvable' }, { status: 404 })
+
+    // Hydratation : l'image figée au moment du run peut être morte depuis
+    // (re-localisation, nettoyage) — on sert toujours l'image ACTUELLE du
+    // produit quand elle existe, en repli sur l'image figée sinon.
+    try {
+      const { default: Product } = await import('@/lib/models/Product')
+      const { firstImage } = await import('@/lib/media')
+      const ids = (run.entries || []).map((e: any) => e.productId).filter((x: any) => /^[a-f0-9]{24}$/i.test(x || ''))
+      if (ids.length) {
+        const products = await Product.find({ _id: { $in: ids } }, { image: 1, gallery: 1 }).lean() as any[]
+        const liveImage = new Map<string, string>()
+        for (const p of products) {
+          const img = firstImage([p.image, ...(Array.isArray(p.gallery) ? p.gallery : [])])
+          if (img) liveImage.set(String(p._id), img)
+        }
+        for (const e of (run.entries || []) as any[]) {
+          const live = liveImage.get(e.productId)
+          if (live) e.image = live
+        }
+      }
+    } catch (err) {
+      console.warn('[reconcile-1688] hydratation images:', (err as Error)?.message)
+    }
     return NextResponse.json({ success: true, run })
   }
 

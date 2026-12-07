@@ -5,6 +5,7 @@ import { requireAdminApi } from '@/lib/api-auth'
 import Product from '@/lib/models/Product'
 import mongoose from 'mongoose'
 import { readPaymentSettings } from '@/lib/payments/settings'
+import { firstImage } from '@/lib/media'
 import { withGroupOrderPaymentSummary } from '@/lib/group-order-payment-summary'
 
 function generateGroupId(): string {
@@ -149,7 +150,9 @@ export async function POST(request: NextRequest) {
       product: {
         productId: new mongoose.Types.ObjectId(productId),
         name: (product as any).name,
-        image: (product as any).image,
+        // Snapshot via firstImage : beaucoup de produits importés ont un champ
+        // `image` vide et leurs visuels dans `gallery` — le brut cassait la vignette.
+        image: firstImage([(product as any).image, ...((product as any).gallery || [])]),
         basePrice,
         currency: (product as any).currency || 'FCFA'
       },

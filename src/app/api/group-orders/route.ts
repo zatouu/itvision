@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import mongoose from 'mongoose'
 import { GroupOrder } from '@/lib/models/GroupOrder'
+import { firstImage } from '@/lib/media'
 import GroupInterest from '@/lib/models/GroupInterest'
 import { announceNewGroup } from '@/lib/group-orders/announce'
 import Product from '@/lib/models/Product'
@@ -427,7 +428,7 @@ export async function POST(req: NextRequest) {
       product: {
         productId: product._id,
         name: product.name,
-        image: product.image,
+        image: firstImage([product.image, ...((product as any).gallery || [])]),
         basePrice: product.price || 0,
         currency: product.currency || 'FCFA'
       },
