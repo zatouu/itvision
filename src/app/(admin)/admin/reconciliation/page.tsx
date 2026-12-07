@@ -2,11 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
+import ReconcileProductDrawer, { type DrawerProduct } from '@/components/admin/ReconcileProductDrawer'
 import {
   ArrowLeft,
   CheckCircle,
   ExternalLink,
   Loader2,
+  Pencil,
   RefreshCw,
   ShieldCheck,
   XCircle
@@ -43,6 +45,7 @@ interface Entry {
   candidates: Candidate[]
   error?: string
   status: 'pending' | 'approved' | 'rejected' | 'applied'
+  liveProduct?: { name?: string; price?: number; price1688?: number; marketPriceFcfa?: number }
   approvedOfferId?: string
 }
 
@@ -88,6 +91,7 @@ export default function ReconciliationAdminPage() {
   const [busy, setBusy] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [choices, setChoices] = useState<Record<string, string>>({})
+  const [editing, setEditing] = useState<DrawerProduct | null>(null)
 
   const loadRuns = useCallback(async (selectId?: string) => {
     setLoading(true)
@@ -232,6 +236,13 @@ export default function ReconciliationAdminPage() {
                       {entry.name}
                     </Link>
                     <span className="rounded bg-gray-100 px-1.5 py-0.5 text-xs text-gray-600">{entry.platform}</span>
+                    <button
+                      onClick={() => setEditing({ productId: entry.productId, name: entry.name, image: entry.image, liveProduct: entry.liveProduct })}
+                      title="Édition rapide — titre et prix"
+                      className="inline-flex items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-200 hover:text-slate-900"
+                    >
+                      <Pencil className="h-3 w-3" /> éditer
+                    </button>
                     {entry.status === 'applied' && <span className="rounded bg-emerald-600 px-1.5 py-0.5 text-xs text-white">appliqué</span>}
                     {entry.status === 'approved' && <span className="rounded bg-blue-600 px-1.5 py-0.5 text-xs text-white">approuvé</span>}
                     {entry.status === 'rejected' && <span className="rounded bg-red-100 px-1.5 py-0.5 text-xs text-red-700">rejeté</span>}
@@ -334,6 +345,32 @@ export default function ReconciliationAdminPage() {
           )
         })}
       </div>
+      {editing && (
+        <ReconcileProductDrawer
+          product={editing}
+          onClose={() => setEditing(null)}
+          onSaved={(productId, patch) => {
+            // Refleter immediatement les corrections dans la liste sans recharger
+            if (run) {
+              setRun({
+                ...run,
+                entries: (run.entries || []).map((e) =>
+                  e.productId === productId
+                    ? {
+                        ...e,
+                        name: patch.name ?? e.name,
+                        priceFcfa: patch.price ?? e.priceFcfa,
+                        price1688: patch.price1688 ?? e.price1688,
+                        liveProduct: { ...e.liveProduct, ...patch },
+                      }
+                    : e
+                ),
+              })
+            }
+            setEditing((cur) => (cur ? { ...cur, name: patch.name ?? cur.name, liveProduct: { ...cur.liveProduct, ...patch } } : cur))
+          }}
+        />
+      )}
     </div>
   )
 }

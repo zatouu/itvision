@@ -117,15 +117,24 @@ export async function GET(request: NextRequest) {
       const { firstImage } = await import('@/lib/media')
       const ids = (run.entries || []).map((e: any) => e.productId).filter((x: any) => /^[a-f0-9]{24}$/i.test(x || ''))
       if (ids.length) {
-        const products = await Product.find({ _id: { $in: ids } }, { image: 1, gallery: 1 }).lean() as any[]
+        const products = await Product.find({ _id: { $in: ids } }, { image: 1, gallery: 1, name: 1, price: 1, price1688: 1, marketPriceFcfa: 1 }).lean() as any[]
         const liveImage = new Map<string, string>()
+        const liveProduct = new Map<string, any>()
         for (const p of products) {
           const img = firstImage([p.image, ...(Array.isArray(p.gallery) ? p.gallery : [])])
           if (img) liveImage.set(String(p._id), img)
+          liveProduct.set(String(p._id), {
+            name: p.name,
+            price: p.price,
+            price1688: p.price1688,
+            marketPriceFcfa: p.marketPriceFcfa,
+          })
         }
         for (const e of (run.entries || []) as any[]) {
           const live = liveImage.get(e.productId)
           if (live) e.image = live
+          const lp = liveProduct.get(e.productId)
+          if (lp) e.liveProduct = lp
         }
       }
     } catch (err) {
