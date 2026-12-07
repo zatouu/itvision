@@ -189,6 +189,9 @@ export interface IAppConfig extends Document {
     whatsappRelay?: { enabled: boolean; events?: Record<string, boolean> }
     // « Trouvez-moi » : l'agent envoie lui-même la proposition si pertinence ≥ seuil et budget respecté
     sourcingAutoSend?: { enabled: boolean; minRelevance?: number }
+    // SMS avec lien de paiement direct quand le client accepte la proposition sourcing
+    // (filet de conversion : beaucoup ferment la page avant de payer — le lien permet de payer plus tard)
+    sourcingPaymentSms?: { enabled: boolean }
   }
   updatedAt: Date
   createdAt: Date
@@ -371,6 +374,9 @@ const AppConfigSchema = new Schema<IAppConfig>({
     sourcingAutoSend: {
       enabled: { type: Boolean, default: false },
       minRelevance: { type: Number, default: 0.8, min: 0.5, max: 1 },
+    },
+    sourcingPaymentSms: {
+      enabled: { type: Boolean, default: false },
     },
   },
 }, { timestamps: true })

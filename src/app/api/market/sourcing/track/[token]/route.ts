@@ -149,6 +149,28 @@ export async function POST(
       doc.orderId = orderId
       doc.orderAccessToken = accessToken
       await SourcingRequest.updateOne({ _id: doc._id }, { $set: { orderId, orderAccessToken: accessToken } })
+
+      // Filet de conversion : SMS avec lien de paiement direct — beaucoup de
+      // clients ferment la page en se disant « je paie ce soir ». Feature-flag
+      // sourcingPaymentSms (AppConfig.integrations), desactive par defaut.
+      // Fire-and-forget : un echec SMS ne doit jamais casser l'acceptation.
+      void (async () => {
+        try {
+          const { getAppConfig } = await import('@/lib/wallet')
+          const cfg: any = await getAppConfig()
+          if (cfg?.integrations?.sourcingPaymentSms?.enabled !== true) return
+          if (!doc.contactPhone) return
+          const { sendSourcingPaymentSms, publicBaseUrl } = await import('@/lib/market/sourcing-proposal')
+          const paymentUrl = publicBaseUrl() + sourcingPaymentPath(orderId, accessToken)
+          await sendSourcingPaymentSms(
+            { reference: doc.reference, contactPhone: doc.contactPhone },
+            paymentUrl,
+            doc.proposal?.totalClientPrice
+          )
+        } catch (err) {
+          console.warn('[sourcing] SMS lien paiement (post-acceptation):', err)
+        }
+      })()
     } catch (err) {
       console.error('[sourcing] création commande:', err)
     }

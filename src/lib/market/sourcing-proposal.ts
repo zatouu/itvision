@@ -97,6 +97,31 @@ export function absoluteUrl(pathOrUrl: string): string {
   return `${publicBaseUrl()}${pathOrUrl.startsWith('/') ? '' : '/'}${pathOrUrl}`
 }
 
+/**
+ * SMS avec lien de paiement direct — envoye quand le client ACCEPTE la proposition.
+ * Filet de conversion : beaucoup ferment la page apres validation en se disant
+ * « je paie ce soir » — le lien direct dans le SMS permet de payer plus tard,
+ * quand l'argent est sur le wallet mobile money. Feature-flag sourcingPaymentSms.
+ */
+export async function sendSourcingPaymentSms(
+  doc: { reference: string; contactPhone: string },
+  paymentUrl: string,
+  totalClientPrice?: number
+): Promise<boolean> {
+  const price = totalClientPrice ? Math.round(totalClientPrice).toLocaleString('fr-FR') + ' FCFA — ' : ''
+  const sms =
+    `${MARKET_BRAND.name} — ${doc.reference} : proposition acceptée, merci ! ${price}` +
+    `réglez quand vous êtes prêt : ${paymentUrl}`
+  try {
+    const ok = await sendSms(doc.contactPhone, sms)
+    if (!ok) console.warn('[sourcing] SMS lien paiement non envoye pour', doc.reference)
+    return ok
+  } catch (err) {
+    console.warn('[sourcing] SMS lien paiement erreur:', err)
+    return false
+  }
+}
+
 /** SMS « proposition prête » envoyé au client — partagé par l'envoi admin et l'envoi automatique de l'agent. */
 export async function sendSourcingProposalSms(
   doc: { reference: string; publicToken: string; contactPhone: string; contactEmail?: string },
