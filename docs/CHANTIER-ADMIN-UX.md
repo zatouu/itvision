@@ -46,3 +46,42 @@ différentes sections corpo, marketplace etc… on l'attaque après ce qui est d
 - `domains.ts` : aucune nouvelle route attendue (mêmes pages, autre UX), mais vérifier.
 - Ne pas casser les liens profonds existants (un état drawer peut être piloté par query param
   ex. `?produit=<id>` pour conserver des URLs partageables).
+
+---
+
+## Phase 1 — shell + hub (branche `feat/admin-hub`, déc. 2026)
+
+**Référence produit** : portail Kairotus (portail.enerticai.com) — hub immersif + espaces,
+montré par le propriétaire le 08/12/2026. Décisions actées ce jour :
+
+1. **Hero dégradé pin sobre** — pas de photo plein écran ; panneau vert pin compact.
+2. **Plus de sidebar permanente** — tiroir de navigation overlay (hamburger), style Kairotus.
+   La navigation musculaire passe par le tiroir filtrable + la palette Ctrl K.
+3. **L'ancien dashboard (1067 lignes) est éclaté, pas déplacé tel quel** : les blocs
+   corporate (KPIs devis/projets/techniciens/clients, maintenance, renouvellements) partent
+   dans `/admin/corporate` (landing de l'espace Corporate) ; le hero, la grille d'actions
+   rapides et les stats de pied meurent — le hub les remplace.
+
+Architecture posée :
+
+- `src/lib/admin/nav.ts` — **source unique de navigation** : 6 espaces (Pilotage, Corporate,
+  Marketplace, Xeuy Bi, Comptes, Système) avec promesse, teinte, landing. Le tiroir, le hub
+  et le fil d'Ariane en dérivent ; le filtrage par rôle reste délégué à `domains.ts`.
+- `src/app/api/admin/action-queue` — file d'actions agrégée (copilote, tickets, devis
+  brouillons, PV répondus, contrats expirant, commandes payées, garantie prix, réconciliation
+  1688, avis, boutiques, versements, KYC), filtrée par rôle staff. Route transversale admin.
+- `src/components/admin/shell/` — `AdminShell`, `AdminTopbar` (hamburger, fil d'Ariane,
+  horloge Dakar, Ctrl K sur toute la nav), `NavDrawer` (pin sombre, framer-motion).
+- `src/components/admin/hub/` — `HubHero` (compact), `ForYouFeed` (lignes denses),
+  `EspaceGrid` (cartes compactes — l'exigence « pas de cartes larges inutiles » prime sur
+  la grande carte Kairotus).
+- Tokens `--adm-*` en fin de `globals.css` (pin, accent, surfaces, easing spring).
+- `AdminSidebar.tsx` / `AdminHeader.tsx` supprimés (remplacés, pas de code mort).
+
+**Non traité en phase 1** (à ne pas oublier) :
+
+- `/admin` reste `ADMIN/SUPER_ADMIN` dans `domains.ts` : PRODUCT_MANAGER et ACCOUNTANT ne
+  peuvent pas ouvrir le hub alors que leurs sections y sont rattachées. À trancher en phase 2
+  (probablement : déclarer `/admin` exact en accès staff élargi sans toucher au préfixe fourre-tout).
+- Les drawers de détail (produits, commandes…) — cœur de la vision verbatim — sont la phase 2.
+- « Résultats de la semaine » (pill Kairotus) : pas de source de données hebdo existante, à créer.
