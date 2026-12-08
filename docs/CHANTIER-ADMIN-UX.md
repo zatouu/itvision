@@ -184,3 +184,15 @@ de compensation de l'ancien header fixe et les Breadcrumb redondants avec le she
 **Si le pattern est validé par le propriétaire**, généraliser : console Xeuy (7 pages
 plateforme), après-vente marketplace (retours/remboursements/garanties/avis),
 cycle vendeur (shops/comptes-pro/ambassadeurs).
+
+### Généralisation des fusions (08/12 — validé par le propriétaire)
+
+Pattern finance validé (« oui poursuis ») → appliqué à :
+- **console Xeuy Bi** : 7 pages plateforme en onglets (analytics → réglages) ;
+- **après-vente marketplace** : retours, remboursements, garanties, avis —
+  garanties garde son thème sombre (barre non insérée tant que non harmonisé,
+  l'onglet y mène quand même) ;
+- **cycle vendeur** : boutiques & retraits, comptes pro, ambassadeurs.
+Barre d'onglets responsive (défilement horizontal mobile). URLs inchangées.
+Reste : landings marketplace/xeuy façon corporate, harmonisation du thème
+sombre de garanties, convergence des dashboards analytiques (point D, spéculatif).
