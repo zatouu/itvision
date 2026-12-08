@@ -4,7 +4,7 @@
  */
 const fs = require('fs');
 const path = require('path');
-const { sleep } = require('./cdp');
+const { sleep, waitOutCaptcha } = require('./cdp');
 
 const CONTENT_JS = path.join(__dirname, '..', '..', '..', 'extension', 'content.js');
 let source = null;
@@ -74,17 +74,6 @@ async function shopOfferLinksOnPage(context, url) {
 }
 
 /** CAPTCHA intermittent de 1688 : attend que l'utilisateur glisse le curseur dans le Chrome debug. */
-async function waitOutCaptcha(page) {
-  for (let i = 0; i < 72; i++) {
-    const title = await page.title().catch(() => '');
-    if (!/CAPTCHA|punish|_____tmd_____/i.test(title)) return true;
-    if (i === 0) console.log('   ⚠ CAPTCHA — glisse le curseur dans le Chrome debug, reprise automatique (5 min max)…');
-    await sleep(5000);
-  }
-  console.log('   ✗ CAPTCHA non résolu en 5 minutes');
-  return false;
-}
-
 /** Parcours récursif des shadow roots : les listes boutique sont en web components. */
 function walkOfferLinks() {
   const out = new Set();

@@ -143,6 +143,17 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ success: true, run })
   }
 
+  // include=productIds : les productIds de chaque run sans les entrées complètes —
+  // utilisé par le traitement en lot pour ne pas retraiter un produit déjà versé.
+  if (request.nextUrl.searchParams.get('include') === 'productIds') {
+    const runs = await ReconcileRun.find({}, { 'entries.productId': 1 }).sort({ createdAt: -1 }).limit(30).lean()
+    const light = runs.map((run) => {
+      const { entries, ...rest } = run as unknown as { entries?: { productId?: string }[] } & Record<string, unknown>
+      return { ...rest, productIds: (entries || []).map((e) => e.productId).filter(Boolean) }
+    })
+    return NextResponse.json({ success: true, runs: light })
+  }
+
   const runs = await ReconcileRun.find({}, { entries: 0 }).sort({ createdAt: -1 }).limit(30).lean()
   return NextResponse.json({ success: true, runs })
 }

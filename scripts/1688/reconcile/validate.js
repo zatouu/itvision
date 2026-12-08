@@ -314,4 +314,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { buildPrompt, extractVerdicts, pickValidated, markdownReport };
+module.exports = { buildPrompt, extractVerdicts, pickValidated, markdownReport, compactCandidate, uploadEntries, callAdminAgent, uploadRun };

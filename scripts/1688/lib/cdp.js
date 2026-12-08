@@ -57,4 +57,50 @@ async function adminCookie(context, baseUrl) {
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 const jitter = (min, max) => sleep(min + Math.random() * (max - min));
 
-module.exports = { connect, adminCookie, sleep, jitter };
+/** Page 1688 en état captcha ? La redirection /punish porte sur l'URL autant que
+ *  le titre — les deux sont vérifiés (le titre seul rate les redirections en cours). */
+async function isCaptchaPage(page) {
+  const title = await page.title().catch(() => '');
+  if (/CAPTCHA|punish|_____tmd_____/i.test(title)) return true;
+  return /punish|_____tmd_____/.test(page.url());
+}
+
+/** Attend que la page ne soit plus en captcha (résolution manuelle dans le Chrome
+ *  debug, 6 min max). La redirection /punish peut être différée de quelques secondes
+ *  après le domcontentloaded : un état sain doit rester stable ~2,5 s pour être cru. */
+async function waitOutCaptcha(page) {
+  let notified = false;
+  for (let i = 0; i < 90; i++) {
+    if (!(await isCaptchaPage(page))) {
+      await sleep(2500);
+      if (!(await isCaptchaPage(page))) return true;
+    }
+    if (!notified) {
+      console.log('   ⚠ CAPTCHA — glisse le curseur dans le Chrome debug, reprise automatique (6 min max)…');
+      notified = true;
+    }
+    await sleep(4000);
+  }
+  console.log('   ✗ CAPTCHA non résolu en 6 minutes');
+  return false;
+}
+
+/** Attend un sélecteur en restant insensible au captcha : si la page bascule en
+ *  /punish (redirection souvent différée), l'attente est mise en pause le temps de
+ *  la résolution manuelle puis reprend — le temps captcha ne compte pas dans le budget. */
+async function waitForSelectorDespiteCaptcha(page, selector, timeoutMs) {
+  let deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (await isCaptchaPage(page)) {
+      const captchaStart = Date.now();
+      if (!(await waitOutCaptcha(page))) return false;
+      deadline += Date.now() - captchaStart;
+      continue;
+    }
+    if ((await page.locator(selector).count().catch(() => 0)) > 0) return true;
+    await sleep(900);
+  }
+  return false;
+}
+
+module.exports = { connect, adminCookie, sleep, jitter, isCaptchaPage, waitOutCaptcha, waitForSelectorDespiteCaptcha };

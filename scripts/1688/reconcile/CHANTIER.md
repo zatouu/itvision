@@ -116,4 +116,32 @@ le calcul reproduit cart-calculator et est vérifié contre /api/pricing/quote.
   à des prix différents. L'enrichissement relève déjà `variantPrices` par option ;
   l'application devra les mapper sur les variantes DDM (correspondance nom/couleur/
   capacité — probablement LLM + validation humaine pour les cas ambigus).
-- [ ] Traitement en lot (chunks prudents — VM 1,8 Go, concurrence limitée)
+- [x] Traitement en lot automatisé (08/12/2026) — `npm run reconcile:1688:auto`
+  (`scripts/1688/reconcile/auto.js`). Enchaîne sample → validate → enrich par chunks
+  de 10 et verse chaque chunk dans /admin/reconciliation — la décision reste HITL,
+  aucun prix n'est touché par le script. Mesure réelle en prod : **562 éligibles**
+  (523 alibaba + 39 aliexpress avec image) — la note « 952 vs 334+40 » était simple
+  lecture du total catalogue, le filtre est correct.
+  - Reprise : `state.json` mémorise les produits versés ; ceux déjà présents dans un
+    run admin sont exclus aussi (GET ?include=productIds, repli détail run par run sur
+    ancien serveur) — relancer la commande continue où ça s'est arrêté, `--force` retraite.
+  - Sécurités : arrêt net après 3 recherches en échec OU 4 recherches vides d'affilée,
+    vérification de la session 1688 au démarrage (cookie2), tentatives des séries
+    infrastructurales remboursées. Budget 2 tentatives/produit hors `uploaded`.
+  - Transport LLM : route dédiée `POST /api/admin/reconcile-1688/validate` (qwenChat
+    direct, prompt validé porté dans src/lib/reconcile/verdicts.ts, 1 relance JSON) ;
+    tant qu'elle n'est pas déployée, repli automatique sur /api/admin/agent cadencé
+    à 32 s (aiRateLimiter 30/15 min — le prototype à 20 passait, le lot non). Sonde
+    GET : 404 = non déployée, le POST vers une route absente rend 403 (middleware).
+  - Test e2e du 08/12 : 5 protections d'écran, pipeline nominal (60 candidats/produit,
+    verdicts discriminant — ¥1 variante-leurre bien classée meme_type).
+  - ENSEIGNEMENT SESSION : une session 1688 morte rend des recherches vides
+    SILENCIEUSES (0 candidats, pas d'erreur) — d'où compteur dédié. Le contrôle
+    anti-bot peut invalider la session en plein volume : en cas d'escalade, scan QR
+    (app 1688/Taobao) pour reconnecter — le widget mot de passe boucle.
+- Correctif captcha (08/12) : la redirection /punish est DIFFÉRÉE après domcontentloaded
+  — l'ancien waitOutCaptcha (titre seul, instantané) la ratait. Helpers centralisés dans
+  lib/cdp.js : isCaptchaPage (titre+URL), waitOutCaptcha (stabilité 2,5 s),
+  waitForSelectorDespiteCaptcha (le temps captcha ne consomme pas le budget d'attente).
+- [ ] Lancer le lot complet (~528 produits hors runs existants) UN JOUR CREUX —
+  éviter de multiplier les recherches image juste après une escalade anti-bot.

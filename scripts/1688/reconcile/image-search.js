@@ -1,6 +1,6 @@
 const fs = require('fs');
 const path = require('path');
-const { connect, sleep, jitter } = require('../lib/cdp');
+const { connect, sleep, jitter, waitForSelectorDespiteCaptcha } = require('../lib/cdp');
 
 const IMAGE_SEARCH_HOME = 'https://s.1688.com/youyuan/index.htm?tab=imageSearch';
 const RESULT_CARD_SELECTOR = '[data-renderkey][data-aplus-report]';
@@ -73,16 +73,6 @@ function extractImageSearchCardsInPage() {
   }).filter(Boolean);
 }
 
-async function waitOutCaptcha(page) {
-  for (let i = 0; i < 72; i++) {
-    const title = await page.title().catch(() => '');
-    if (!/CAPTCHA|punish|_____tmd_____/i.test(title)) return true;
-    if (i === 0) console.log('   CAPTCHA — glisse le curseur dans le Chrome debug, reprise automatique (5 min max)…');
-    await sleep(5000);
-  }
-  return false;
-}
-
 async function clickImageSearchButton(page) {
   return page.evaluate(() => {
     const exact = (el) => String(el.innerText || el.textContent || '').replace(/\s+/g, '') === '搜索图片';
@@ -92,16 +82,6 @@ async function clickImageSearchButton(page) {
     candidates[candidates.length - 1].click();
     return true;
   });
-}
-
-async function waitForResultCards(page, timeoutMs) {
-  const started = Date.now();
-  while (Date.now() - started < timeoutMs) {
-    const count = await page.locator(RESULT_CARD_SELECTOR).count().catch(() => 0);
-    if (count > 0) return count;
-    await sleep(900);
-  }
-  return 0;
 }
 
 async function readCards(page) {
@@ -129,15 +109,14 @@ async function searchImageByFile(context, imagePath, options = {}) {
     } else {
       if (!imagePath || !fs.existsSync(imagePath)) throw new Error(`image introuvable: ${imagePath || '(absente)'}`);
       await page.goto(IMAGE_SEARCH_HOME, { waitUntil: 'domcontentloaded', timeout: 60000 });
-      if (!(await waitOutCaptcha(page))) throw new Error('captcha non résolu');
-      await page.waitForSelector('#img-search-upload', { timeout: 20000 });
+      if (!(await waitForSelectorDespiteCaptcha(page, '#img-search-upload', 30000))) throw new Error('page recherche image inutilisable (captcha persistant ou DOM absent)');
       await page.setInputFiles('#img-search-upload', path.resolve(imagePath));
       await page.waitForFunction(() => (document.body.innerText || '').includes('已上传'), null, { timeout: 20000 });
       await sleep(1200);
       if (!(await clickImageSearchButton(page))) throw new Error('bouton « 搜索图片 » introuvable après upload');
     }
-    if (!(await waitOutCaptcha(page))) throw new Error('captcha non résolu');
-    const found = await waitForResultCards(page, timeoutMs);
+    const captchaProof = await waitForSelectorDespiteCaptcha(page, RESULT_CARD_SELECTOR, timeoutMs);
+    const found = captchaProof ? await page.locator(RESULT_CARD_SELECTOR).count().catch(() => 0) : 0;
     if (found > 0) await sleep(1800);
     const allCandidates = await readCards(page);
     const candidates = limit > 0 ? allCandidates.slice(0, limit) : allCandidates;

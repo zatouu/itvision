@@ -333,4 +333,7 @@ module.exports = {
   selectProducts,
   summarizeCandidates,
   downloadAndConvertImage,
+  fetchProducts,
+  productSnapshot,
+  IMPORTED_PLATFORMS,
 };
