@@ -884,3 +884,12 @@ textarea:focus-visible {
 .adm-drawer-item {
   transition: background-color 0.15s var(--adm-ease-out), color 0.15s var(--adm-ease-out);
 }
+
+/* Tiroir de détail — entrée par la droite (vision propriétaire 04/12) */
+@keyframes adm-slide-in-right {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+.adm-drawer-panel {
+  animation: adm-slide-in-right 0.32s var(--adm-ease-spring);
+}

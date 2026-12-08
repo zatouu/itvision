@@ -790,6 +790,16 @@ export default function AdminProductManager() {
 
   useEffect(() => { refresh() }, [])
 
+  // Deep-link : ?produit=<id> ouvre le tiroir dès que la liste est chargée
+  useEffect(() => {
+    if (typeof window === 'undefined' || editing) return
+    const wanted = new URLSearchParams(window.location.search).get('produit')
+    if (!wanted || items.length === 0) return
+    const found = items.find(p => String(p._id) === wanted)
+    if (found) openEditor(found)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items])
+
   useEffect(() => {
     loadCategoryOptions()
   }, [])
@@ -889,6 +899,7 @@ export default function AdminProductManager() {
     if (JSON.stringify(editing) !== editorSnapshot.current && !window.confirm('Fermer sans enregistrer les modifications ?')) return
     setEditing(null)
     setSaveError(null)
+    syncProductParam(null)
   }
 
   const onSave = async () => {
@@ -965,6 +976,7 @@ export default function AdminProductManager() {
       setEditing(null)
       setAutoPrice(false)
       setLastSaved(null)
+      syncProductParam(null)
       await refresh()
     } catch (error: any) {
       // Sauvegarder en brouillon en cas d'erreur
@@ -986,6 +998,15 @@ export default function AdminProductManager() {
     await refresh()
   }
 
+  // Deep-link du tiroir : ?produit=<id> — URL partageable (vision chantier drawers)
+  const syncProductParam = (id: string | null) => {
+    if (typeof window === 'undefined') return
+    const url = new URL(window.location.href)
+    if (id) url.searchParams.set('produit', id)
+    else url.searchParams.delete('produit')
+    window.history.replaceState(null, '', url.toString())
+  }
+
   const openEditor = (product: Product) => {
     setAutoPrice(autoPriceFor(product))
     setActiveTab('info')
@@ -999,6 +1020,7 @@ export default function AdminProductManager() {
       shippingOverrides: ensureOverrides(product.shippingOverrides),
       sourcing: product.sourcing || {}
     })
+    if (product._id) syncProductParam(String(product._id))
   }
 
   // Copie complète côté serveur (non publiée), puis ouverture pour ajustement
@@ -3574,7 +3596,7 @@ export default function AdminProductManager() {
 
       {editing && (
         <div
-          className="fixed inset-0 z-50 bg-black/40 px-2 py-4 sm:px-4"
+          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px]"
           onClick={closeEditor}
         >
           <div
@@ -3583,7 +3605,7 @@ export default function AdminProductManager() {
             aria-modal="true"
             aria-labelledby="product-editor-title"
             tabIndex={-1}
-            className="mx-auto max-h-[calc(100dvh-2rem)] w-full max-w-6xl overflow-y-auto rounded-lg bg-white text-gray-900 shadow-2xl"
+            className="adm-drawer-panel ml-auto h-full w-full overflow-y-auto bg-white text-gray-900 shadow-2xl sm:w-[min(58vw,62rem)] sm:rounded-l-2xl"
             onClick={e => e.stopPropagation()}
             onKeyDown={event => {
               if (event.key === 'Escape') { event.stopPropagation(); closeEditor() }

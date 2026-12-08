@@ -146,3 +146,14 @@ accès rapides). Supprimé : les 3 cartes graphiques larges (revenus/conversion/
 peu informatives, données dérivées), les exports PDF/DOCX par contrat et le détail des
 équipements (le détail vit dans `/admin/maintenance`). Couleurs de base IT Vision
 (émeraude + stone), pas de nouvelle palette.
+
+## Phase 2 — drawers de détail (déc. 2026, en cours)
+
+**Premier drawer posé : l'éditeur produit** (`AdminProductManager`). L'édition se faisait
+déjà dans une modale overlay complète (formulaire multi-onglets) — transformation du
+conteneur seul, formulaire interne inchangé : panneau coulissant depuis la droite
+(58 vw max 62 rem desktop, plein écran mobile), entrée spring, clic dehors/Échap ferment,
+deep-link `?produit=<id>` synchronisé dans l'URL (ouverture, fermeture, sauvegarde) —
+l'ouverture au chargement couvre les produits de la première page chargée (50) ;
+un endpoint de lecture unitaire sera nécessaire pour les liens profonds paginés.
+Reste à faire : commandes, achats-chine, clients — en réutilisant `.adm-drawer-panel`.
