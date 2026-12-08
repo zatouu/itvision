@@ -163,8 +163,12 @@ export default function NavDrawer({ open, onClose }: { open: boolean; onClose: (
           <motion.aside
             className="fixed inset-y-0 left-0 z-50 flex w-full max-w-[22rem] flex-col shadow-2xl"
             style={{
-              background: 'linear-gradient(170deg, var(--adm-pin-900) 0%, var(--adm-pin-950) 60%)',
-              borderRight: '1px solid var(--adm-pin-line)'
+              // Vert émeraude clair en verre translucide (référence portail) :
+              // le contenu de la page transparaît, flouté — pas un panneau opaque.
+              background: 'linear-gradient(170deg, rgba(7, 112, 82, 0.78) 0%, rgba(5, 84, 62, 0.85) 55%, rgba(4, 68, 50, 0.9) 100%)',
+              backdropFilter: 'blur(24px) saturate(1.5)',
+              WebkitBackdropFilter: 'blur(24px) saturate(1.5)',
+              borderRight: '1px solid rgba(255, 255, 255, 0.14)'
             }}
             initial={{ x: '-100%' }}
             animate={{ x: 0 }}
