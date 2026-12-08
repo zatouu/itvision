@@ -230,6 +230,9 @@ export interface CartProductsContext {
   itemProductIdMap: Map<string, string>
   /** ObjectId produit → document DB */
   dbProductMap: Map<string, any>
+  /** Produits dont le total panier (toutes variantes confondues) est sous le lot minimum.
+   *  Le lot n'est plus un blocage : la commande passe avec les frais petit lot. */
+  belowMin: { productId: string; name: string; minOrderQty: number; totalQty: number }[]
 }
 
 const PRODUCT_SELECT =
@@ -304,18 +307,19 @@ export async function loadCartProducts(
     }
   }
 
+  // Lot minimum souple : sous le lot, la commande n'est plus rejetée — les frais
+  // petit lot (réglés dans Admin → Tarifs) compensent l'effort logistique, et le
+  // client peut toujours compléter le lot ou rejoindre un groupe pour les éviter.
+  const belowMin: CartProductsContext['belowMin'] = []
   for (const [productId, totalQty] of qtyByProduct) {
     const dbProduct = dbProductMap.get(productId)
     const minOrderQty = Number(dbProduct?.minOrderQty) > 0 ? Math.floor(Number(dbProduct.minOrderQty)) : 1
     if (minOrderQty > 1 && totalQty < minOrderQty) {
-      return {
-        ok: false,
-        error: `${dbProduct.name}: lot minimum de ${minOrderQty} unités au total (quantité actuelle : ${totalQty})`,
-      }
+      belowMin.push({ productId, name: dbProduct.name, minOrderQty, totalQty })
     }
   }
 
-  return { ok: true, ctx: { itemProductIdMap, dbProductMap } }
+  return { ok: true, ctx: { itemProductIdMap, dbProductMap, belowMin } }
 }
 
 /**
@@ -510,6 +514,19 @@ export interface CartQuote {
     promo: { code: string; discount: number } | null
     promoError?: string
   }
+  /** Lot minimum souple : frais petit lot appliqués (ou offerts si le panier dépasse le seuil) */
+  smallLot: {
+    /** Frais configurés (FCFA), avant application */
+    feeAmount: number
+    /** Frais réellement inclus dans le total — 0 si exonéré ou aucun article sous le lot */
+    applied: number
+    /** true si des articles sont sous le lot mais le total panier dispense des frais */
+    exempt: boolean
+    exemptionThreshold: number
+    /** Montant d'articles manquant pour être exonéré des frais (0 si exonéré ou rien sous le lot) */
+    missingForExemption: number
+    products: { productId: string; name: string; minOrderQty: number; totalQty: number; missing: number }[]
+  }
   total: number
 }
 
@@ -607,7 +624,16 @@ export async function quoteCart(params: {
     else promoError = validated.reason
   }
 
-  const total = Math.max(0, calculation.total - (promo?.discount || 0))
+  // Frais petit lot : une fois par commande, offerts dès que le total articles
+  // atteint le seuil (l'effort logistique est par envoi, pas par ligne).
+  const smallLotFeeAmount = pricingDefaults.smallLotFeeFcfa ?? 1000
+  const smallLotExemption = pricingDefaults.smallLotExemptionFcfa ?? 25_000
+  const belowMin = loaded.ctx.belowMin
+  const smallLotExempt = belowMin.length > 0 && subtotal >= smallLotExemption
+  const smallLotApplied = belowMin.length > 0 && !smallLotExempt ? smallLotFeeAmount : 0
+  const smallLotMissing = belowMin.length > 0 && !smallLotExempt ? Math.max(0, smallLotExemption - subtotal) : 0
+
+  const total = Math.max(0, calculation.total + smallLotApplied - (promo?.discount || 0))
 
   // Coût réel des autres méthodes de transport (mêmes items, même poids).
   // Panier 100% local : seule la livraison coursier ≤24h est proposée.
@@ -704,6 +730,14 @@ export async function quoteCart(params: {
     localDelivery: allLocal,
     shippingOptions,
     discounts: { promo, promoError },
+    smallLot: {
+      feeAmount: smallLotFeeAmount,
+      applied: smallLotApplied,
+      exempt: smallLotExempt,
+      exemptionThreshold: smallLotExemption,
+      missingForExemption: smallLotMissing,
+      products: belowMin.map((p) => ({ ...p, missing: p.minOrderQty - p.totalQty })),
+    },
     total,
   }
 

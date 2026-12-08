@@ -15,6 +15,7 @@ import { ProgressBar } from '../ProgressBar';
 import { LiveDot } from '../LiveDot';
 import { Section } from '../Section';
 import ProductImageGallery from '../ProductImageGallery';
+import { usePricingSettings } from '@/lib/pricing/use-pricing-settings';
 import ProductDescription from '../ProductDescription';
 import { VariantPicker } from '../VariantPicker';
 import { GroupNotifyCard } from '../GroupNotifyCard';
@@ -143,6 +144,9 @@ export default function ScreenProduct() {
   const [cartError, setCartError] = useState('');
   const [qty, setQty] = useState(PRODUCT?.minOrderQty ?? 1);
   const [showMoqExplain, setShowMoqExplain] = useState(false);
+  const { settings: pricingSettings } = usePricingSettings();
+  const smallLotFee = pricingSettings?.smallLotFeeFcfa ?? 0;
+  const smallLotExemption = pricingSettings?.smallLotExemptionFcfa ?? 0;
   const [activeSection, setActiveSection] = useState('details');
   const scrollToSection = (key: string) => {
     setActiveSection(key);
@@ -562,14 +566,14 @@ export default function ScreenProduct() {
                           <Icon name="package" size={16} className="mt-0.5 text-amber-700 dark:text-amber-300"/>
                           <div>
                             <p className="text-[12px] font-bold text-amber-900 dark:text-amber-200">Lot minimum {p.minOrderQty} unités</p>
-                            <p className="text-[11px] text-amber-800 dark:text-amber-300/80">Condition de commande de ce produit</p>
+                            <p className="text-[11px] text-amber-800 dark:text-amber-300/80">Petites quantités possibles — voir le détail</p>
                           </div>
                         </div>
                         <Icon name={showMoqExplain?"chevronDown":"chevronRight"} size={14} className="text-amber-700 dark:text-amber-300"/>
                       </button>
                       {showMoqExplain && (
                         <div className="mt-2 rounded-xl bg-slate-50 p-3 text-[12px] text-slate-600 dark:bg-slate-800 dark:text-slate-300 leading-relaxed">
-                          La quantité minimale s'applique au <b>total des variantes choisies</b> : couleurs et modèles se cumulent (ex. 20 rouges + 30 bleus = 50). Elle est vérifiée au panier.
+                          La quantité minimale s'applique au <b>total des variantes choisies</b> : couleurs et modèles se cumulent (ex. 20 rouges + 30 bleus = 50). En dessous, la commande reste possible — de petits frais s'appliquent une seule fois par commande, offerts dès que le panier dépasse un certain total. Ici comme ailleurs, l'achat groupé reste le meilleur moyen de tout éviter.
                         </div>
                       )}
                     </>
@@ -604,6 +608,18 @@ export default function ScreenProduct() {
                         <Icon name="sparkles" size={13} />
                         Vous économisez <b className="tabular-nums">{formatFcfa(savingsVsBase)}</b> vs prix de base
                       </p>
+                    )}
+                    {p.minOrderQty > 1 && qty >= 1 && qty < p.minOrderQty && smallLotFee > 0 && (
+                      <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-xl border border-amber-200 bg-gradient-to-r from-amber-50 to-orange-50 px-3 py-2 dark:border-amber-900 dark:from-amber-950/40 dark:to-orange-950/30">
+                        <Icon name="package" size={14} className="flex-shrink-0 text-amber-700 dark:text-amber-300" />
+                        <p className="min-w-0 flex-1 text-[12px] font-semibold leading-snug text-amber-900 dark:text-amber-200">
+                          Petit lot : <b className="tabular-nums">+{formatFcfa(smallLotFee)}</b> de frais, une seule fois par commande
+                          {smallLotExemption > 0 && <> — <span className="text-emerald-800 dark:text-emerald-300">offerts dès <b className="tabular-nums">{formatFcfa(smallLotExemption)}</b> d&apos;articles au panier</span></>}
+                        </p>
+                        <button type="button" onClick={() => setQty(p.minOrderQty)} className="rounded-md bg-amber-600 px-2 py-1 text-[11px] font-bold text-white transition-colors hover:bg-amber-700">
+                          Compléter à {p.minOrderQty}
+                        </button>
+                      </div>
                     )}
                   </div>
 

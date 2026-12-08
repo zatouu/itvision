@@ -53,6 +53,7 @@ interface CheckoutQuote {
   localDelivery?: boolean;
   shippingOptions?: { methodId: string; label: string; cost: number | null; eligible?: boolean; reasons?: string[] }[];
   discounts: { promo: { code: string; discount: number } | null; promoError?: string };
+  smallLot?: { feeAmount: number; applied: number; exempt: boolean };
   total: number;
 }
 
@@ -573,6 +574,18 @@ export default function ScreenCheckout() {
             <div className="flex justify-between">
               <dt className="text-emerald-700 dark:text-emerald-300 font-semibold">{quote?.pricing.quantityDiscount?.label || 'Réduction quantité'}</dt>
               <dd className="text-emerald-700 dark:text-emerald-300 font-bold tabular-nums">-{formatFcfa(qtyDiscount)}</dd>
+            </div>
+          )}
+          {(quote?.smallLot?.applied ?? 0) > 0 && (
+            <div className="flex justify-between">
+              <dt className="text-slate-500 dark:text-slate-400">Frais petit lot</dt>
+              <dd className="font-semibold text-slate-900 dark:text-white tabular-nums">{formatFcfa(quote!.smallLot!.applied)}</dd>
+            </div>
+          )}
+          {quote?.smallLot?.exempt && (
+            <div className="flex justify-between">
+              <dt className="text-emerald-700 dark:text-emerald-300 font-semibold">Petit lot — frais offerts</dt>
+              <dd className="text-emerald-700 dark:text-emerald-300 font-bold tabular-nums">-{formatFcfa(quote.smallLot.feeAmount)}</dd>
             </div>
           )}
           {promoDiscount > 0 && (

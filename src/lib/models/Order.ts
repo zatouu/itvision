@@ -83,6 +83,8 @@ export interface IOrderFees {
   totalFees: number          // Total frais
   /** Taux CNY→FCFA plateforme au moment de la commande (produits sans taux propre) */
   exchangeRate?: number
+  /** Frais petit lot appliqués — commande passée sous le lot minimum d'un article */
+  smallLotFee?: number
   // Réduction par quantité (existante)
   quantityDiscount?: {
     percent: number
@@ -279,6 +281,7 @@ const OrderFeesSchema = new Schema<IOrderFees>({
   insuranceAmount: { type: Number, required: true },
   totalFees: { type: Number, required: true },
   exchangeRate: { type: Number },
+  smallLotFee: { type: Number },
   quantityDiscount: {
     type: new Schema({
       percent: { type: Number, required: true },

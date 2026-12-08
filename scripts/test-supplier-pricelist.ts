@@ -124,7 +124,9 @@ assert.deepEqual(corporateFeatures(['Empreinte digitale', 'Import Chine direct u
 assert.equal(corporateCategory('Catalogue import Chine'), undefined)
 assert.equal(corporateCategory('Sécurité'), 'Sécurité')
 // Lot minimum des petits imports : l'effort logistique doit valoir la peine, MOQ fournisseur respecte
+assert.equal(importMinOrderQty(800), 50)
 assert.equal(importMinOrderQty(1_500), 10)
+assert.equal(importMinOrderQty(500, 100), 100)
 assert.equal(importMinOrderQty(6_000), 5)
 assert.equal(importMinOrderQty(12_000), 1)
 assert.equal(importMinOrderQty(12_000, 20), 20)

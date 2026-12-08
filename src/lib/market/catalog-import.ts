@@ -143,11 +143,13 @@ export function importPricing(input: {
 
 /**
  * Lot minimum d'un import standard : sous un certain prix unitaire, vendre une seule pièce ne vaut
- * pas l'effort logistique (commande, réception, vérification, livraison Dakar) — on vend par 5 ou 10.
- * Un MOQ fournisseur plus élevé prime toujours.
+ * pas l'effort logistique (commande, réception, vérification, livraison Dakar) — on vend par 5, 10
+ * ou 50. Le palier 50 vise l'accessoire à très faible coût (< 1 000 F : protection d'écran, coque,
+ * câble) dont la clientèle naturelle est le revendeur ; le particulier passe par les commandes
+ * groupées ou paie les frais petit lot. Un MOQ fournisseur plus élevé prime toujours.
  */
 export function importMinOrderQty(unitPriceFcfa: number, platformMoq?: number): number {
-  const base = unitPriceFcfa < 3_000 ? 10 : unitPriceFcfa < 10_000 ? 5 : 1
+  const base = unitPriceFcfa < 1_000 ? 50 : unitPriceFcfa < 3_000 ? 10 : unitPriceFcfa < 10_000 ? 5 : 1
   return Math.max(base, Math.max(1, Math.floor(platformMoq || 1)))
 }
 

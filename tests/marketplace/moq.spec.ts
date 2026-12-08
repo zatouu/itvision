@@ -6,8 +6,9 @@ import Product from '@/lib/models/Product'
  * Régression — Lot minimum (MOQ) de bout en bout.
  *
  * Le MOQ est un pilier de la promesse DDM+ : il doit être persisté, exposé par
- * le catalogue et BLOQUER le devis/checkout quand la quantité est insuffisante.
- * Avant ce test, `minOrderQty` n'était écrit par aucune API (pilier décoratif).
+ * le catalogue et appliqué au devis. Lot minimum souple : sous le lot, la commande
+ * n'est plus bloquée — les frais petit lot compensent la logistique, offerts si le
+ * total panier dépasse le seuil réglé dans Admin → Tarifs.
  */
 
 const baseURL = process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:3000'
@@ -92,13 +93,34 @@ test.describe('MOQ — lot minimum appliqué au catalogue et au devis', () => {
     expect(ids).not.toContain(unitProductId)
   })
 
-  test('le devis refuse une quantité sous le lot minimum', async () => {
+  test('le devis sous le lot minimum passe avec les frais petit lot', async () => {
     const res = await anon.post('/api/pricing/quote', {
       data: { cart: [{ id: moqProductId, qty: 2 }], shippingMethod: 'air_15j' },
     })
-    expect(res.status()).toBe(400)
+    expect(res.ok(), await res.text()).toBeTruthy()
     const body = await res.json()
-    expect(String(body.error)).toContain('lot minimum de 5')
+    expect(body.success).toBe(true)
+    const smallLot = body.quote?.smallLot
+    expect(smallLot, 'section smallLot du devis').toBeTruthy()
+    expect(smallLot.products).toHaveLength(1)
+    expect(smallLot.products[0].minOrderQty).toBe(5)
+    expect(smallLot.products[0].totalQty).toBe(2)
+    expect(smallLot.products[0].missing).toBe(3)
+    if (smallLot.exempt) {
+      expect(smallLot.applied).toBe(0)
+    } else {
+      expect(smallLot.applied).toBe(smallLot.feeAmount)
+    }
+  })
+
+  test('le devis au niveau du lot minimum ne facture aucun frais petit lot', async () => {
+    const res = await anon.post('/api/pricing/quote', {
+      data: { cart: [{ id: moqProductId, qty: 5 }], shippingMethod: 'air_15j' },
+    })
+    expect(res.ok(), await res.text()).toBeTruthy()
+    const body = await res.json()
+    expect(body.quote?.smallLot?.applied ?? 0).toBe(0)
+    expect(body.quote?.smallLot?.products ?? []).toHaveLength(0)
   })
 
   test('le devis accepte une quantité au niveau du lot minimum', async () => {

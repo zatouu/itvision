@@ -27,6 +27,14 @@ interface CartQuoteData {
   };
   shipping: { label: string; cost: number } | null;
   discounts: { promo: { code: string; discount: number } | null; promoError?: string };
+  smallLot?: {
+    feeAmount: number;
+    applied: number;
+    exempt: boolean;
+    exemptionThreshold: number;
+    missingForExemption: number;
+    products: { productId: string; name: string; minOrderQty: number; totalQty: number; missing: number }[];
+  };
   total: number;
 }
 
@@ -181,8 +189,9 @@ export default function ScreenCart() {
     minByProduct.set(it.id, Math.max(minByProduct.get(it.id) || 1, it.minOrderQty ?? 1));
   }
   const missingFor = (it: CartItem) => Math.max(0, (minByProduct.get(it.id) || 1) - (qtyByProduct.get(it.id) || 0));
-  const belowMOQ = items.filter((it) => missingFor(it) > 0);
-  const canCheckout = belowMOQ.length === 0;
+  // Lot minimum souple : sous le lot, la commande reste possible — les frais petit
+  // lot (visibles dans le récapitulatif) compensent la logistique d'un petit import.
+  const smallLot = quote?.smallLot;
 
   const CartItemCard = ({ it }: { it: CartItem }) => {
     const isBelow = missingFor(it) > 0;
@@ -219,15 +228,36 @@ export default function ScreenCart() {
           </div>
         </div>
 
-        {/* Alert MOQ */}
-        {isBelow && (
+        {/* Lot minimum souple : compléter le lot ou assumer les frais petit lot */}
+        {isBelow && smallLot?.exempt && (
+          <div className="border-t border-emerald-200 bg-emerald-50 px-3 py-2 dark:border-emerald-900 dark:bg-emerald-950/40">
+            <div className="flex items-start gap-2">
+              <Icon name="check" size={14} className="mt-0.5 flex-shrink-0 text-emerald-700 dark:text-emerald-300"/>
+              <p className="text-[12px] font-semibold text-emerald-900 dark:text-emerald-200">
+                Sous le lot de {minByProduct.get(it.id)} — <b>petit lot sans frais</b> grâce au total de votre panier
+              </p>
+              <button onClick={() => updateQty(lineKey(it), missingFor(it))} className="ml-auto rounded-md border border-emerald-300 px-2 py-1 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100 flex-shrink-0 dark:border-emerald-800 dark:text-emerald-200 dark:hover:bg-emerald-900/60">
+                Compléter (+{missingFor(it)})
+              </button>
+            </div>
+          </div>
+        )}
+        {isBelow && !smallLot?.exempt && (
           <div className="border-t border-amber-200 bg-amber-50 px-3 py-2 dark:border-amber-900 dark:bg-amber-950/40">
             <div className="flex items-start gap-2">
               <Icon name="info" size={14} className="mt-0.5 flex-shrink-0 text-amber-700 dark:text-amber-300"/>
-              <p className="text-[12px] font-semibold text-amber-900 dark:text-amber-200">
-                Ajoutez <b className="tabular-nums">{missingFor(it)}</b> unités <b>au total</b> pour atteindre le lot minimum de {minByProduct.get(it.id)}
-              </p>
-              <button onClick={() => updateQty(lineKey(it), missingFor(it))} className="ml-auto rounded-md bg-amber-600 px-2 py-1 text-[11px] font-bold text-white hover:bg-amber-700 flex-shrink-0">
+              <div className="min-w-0 flex-1">
+                <p className="text-[12px] font-semibold text-amber-900 dark:text-amber-200">
+                  Ajoutez <b className="tabular-nums">{missingFor(it)}</b> unités <b>au total</b> pour atteindre le lot minimum de {minByProduct.get(it.id)}
+                </p>
+                {smallLot && smallLot.applied > 0 && (
+                  <p className="mt-0.5 text-[11px] text-amber-800 dark:text-amber-300/80">
+                    Sinon <b className="tabular-nums">{formatFcfa(smallLot.feeAmount)}</b> de frais petit lot — une seule fois pour la commande
+                    {smallLot.missingForExemption > 0 && <> ; offerts avec <b className="tabular-nums">{formatFcfa(smallLot.missingForExemption)}</b> d&apos;articles en plus</>}
+                  </p>
+                )}
+              </div>
+              <button onClick={() => updateQty(lineKey(it), missingFor(it))} className="ml-1 rounded-md bg-amber-600 px-2 py-1 text-[11px] font-bold text-white hover:bg-amber-700 flex-shrink-0">
                 Ajouter
               </button>
             </div>
@@ -306,6 +336,18 @@ export default function ScreenCart() {
               <dd className="font-bold text-emerald-700 dark:text-emerald-300 tabular-nums">-{formatFcfa(totals.promoDiscount)}</dd>
             </div>
           )}
+          {smallLot && smallLot.applied > 0 && (
+            <div className="flex justify-between">
+              <dt className="flex items-center gap-1 text-slate-600 dark:text-slate-400"><Icon name="package" size={13}/> Frais petit lot</dt>
+              <dd className="font-semibold text-slate-900 dark:text-white tabular-nums">{formatFcfa(smallLot.applied)}</dd>
+            </div>
+          )}
+          {smallLot?.exempt && (
+            <div className="flex justify-between">
+              <dt className="flex items-center gap-1 text-emerald-700 dark:text-emerald-300 font-semibold"><Icon name="package" size={13}/> Petit lot — frais offerts</dt>
+              <dd className="font-bold text-emerald-700 dark:text-emerald-300 tabular-nums">-{formatFcfa(smallLot.feeAmount)}</dd>
+            </div>
+          )}
           <div className="flex justify-between">
             <dt className="flex items-center gap-1 text-slate-600 dark:text-slate-400"><Icon name="truck" size={13}/> Transport estimé{quote?.shipping?.label ? ` (${quote.shipping.label})` : ''}</dt>
             <dd className="font-semibold text-slate-900 dark:text-white tabular-nums">{quote ? formatFcfa(totals.shipping) : '—'}</dd>
@@ -337,18 +379,7 @@ export default function ScreenCart() {
           </div>
         )}
 
-        {!canCheckout && (
-          <div className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 dark:border-amber-800 dark:bg-amber-950/40">
-            <div className="flex items-start gap-2">
-              <Icon name="info" size={16} className="mt-0.5 text-amber-700 dark:text-amber-300"/>
-              <p className="text-[12px] font-semibold text-amber-900 dark:text-amber-200">
-                <b>{new Set(belowMOQ.map(it => it.id)).size} produit{new Set(belowMOQ.map(it => it.id)).size > 1 ? 's' : ''}</b> en dessous du lot minimum (total par produit, variantes cumulées). Complétez pour passer à la caisse — c&apos;est un import direct usine.
-              </p>
-            </div>
-          </div>
-        )}
-
-        <Button variant="primary" size="lg" className="mt-4 w-full" disabled={!canCheckout} onClick={() => canCheckout && router.push('/checkout/adresse')}>
+        <Button variant="primary" size="lg" className="mt-4 w-full" onClick={() => router.push('/checkout/adresse')}>
           Passer à la caisse
           <Icon name="arrowRight" size={16}/>
         </Button>
@@ -493,11 +524,11 @@ export default function ScreenCart() {
           <div className="min-w-0 flex-shrink">
             <p className="whitespace-nowrap text-[11px] leading-none text-slate-500 dark:text-slate-400">Total · {items.reduce((s,i)=>s+i.qty,0)} pcs</p>
             <p className="whitespace-nowrap mt-0.5 text-[15px] font-extrabold leading-tight text-slate-900 dark:text-white tabular-nums">{formatFcfa(totals.total)}</p>
-            {!canCheckout ? (
-              <p className="whitespace-nowrap text-[11px] font-bold text-amber-700 dark:text-amber-300 leading-none">Lot minimum non atteint</p>
+            {smallLot && smallLot.applied > 0 ? (
+              <p className="whitespace-nowrap text-[11px] font-bold text-amber-700 dark:text-amber-300 leading-none">incl. {formatFcfa(smallLot.applied)} frais petit lot</p>
             ) : totals.savings>0 && <p className="whitespace-nowrap text-[11px] font-bold text-emerald-600 dark:text-emerald-400 tabular-nums leading-none">Éco. {formatFcfa(totals.savings)}</p>}
           </div>
-          <Button variant="primary" size="md" disabled={!canCheckout} className="whitespace-nowrap flex-shrink-0 !px-3 !text-[13px]" onClick={() => canCheckout && router.push('/checkout/adresse')}>
+          <Button variant="primary" size="md" className="whitespace-nowrap flex-shrink-0 !px-3 !text-[13px]" onClick={() => router.push('/checkout/adresse')}>
             Commander
             <Icon name="arrowRight" size={14}/>
           </Button>

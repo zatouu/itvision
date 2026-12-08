@@ -30,6 +30,10 @@ export interface PricingDefaults {
   inlandTransportCny?: number
   /** Remise du prix unitaire vs le prix de référence du marché sénégalais (%) */
   marketUnitDiscountPercent?: number
+  /** Frais petit lot (FCFA) — ajoutés une fois par commande si un article est sous son lot minimum */
+  smallLotFeeFcfa?: number
+  /** Total articles (FCFA) à partir duquel les frais petit lot sont offerts */
+  smallLotExemptionFcfa?: number
 }
 
 export const DEFAULT_SERVICE_FEE_TIERS: ServiceFeeTierSetting[] = [
@@ -47,7 +51,9 @@ const DEFAULTS: PricingDefaults = {
   defaultB2BDiscountPercent: 15,
   serviceFeeTiers: DEFAULT_SERVICE_FEE_TIERS,
   inlandTransportCny: CHINA_INLAND_TRANSPORT_CNY,
-  marketUnitDiscountPercent: 10
+  marketUnitDiscountPercent: 10,
+  smallLotFeeFcfa: 1000,
+  smallLotExemptionFcfa: 25000
 }
 
 export { DEFAULTS as DEFAULT_PRICING_SETTINGS }
@@ -137,7 +143,13 @@ function sanitizePricingDefaults(raw: unknown): PricingDefaults {
       : DEFAULTS.inlandTransportCny,
     marketUnitDiscountPercent: Number.isFinite(Number(source.marketUnitDiscountPercent)) && Number(source.marketUnitDiscountPercent) >= 0 && Number(source.marketUnitDiscountPercent) <= 30
       ? Number(source.marketUnitDiscountPercent)
-      : DEFAULTS.marketUnitDiscountPercent
+      : DEFAULTS.marketUnitDiscountPercent,
+    smallLotFeeFcfa: Number.isFinite(Number(source.smallLotFeeFcfa)) && Number(source.smallLotFeeFcfa) >= 0 && Number(source.smallLotFeeFcfa) <= 20_000
+      ? Math.round(Number(source.smallLotFeeFcfa))
+      : DEFAULTS.smallLotFeeFcfa,
+    smallLotExemptionFcfa: Number.isFinite(Number(source.smallLotExemptionFcfa)) && Number(source.smallLotExemptionFcfa) >= 0 && Number(source.smallLotExemptionFcfa) <= 500_000
+      ? Math.round(Number(source.smallLotExemptionFcfa))
+      : DEFAULTS.smallLotExemptionFcfa
   }
 }
 

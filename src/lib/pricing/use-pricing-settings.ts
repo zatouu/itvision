@@ -6,6 +6,8 @@ import type { ServiceFeeTier } from './tiered-service-fees'
 type PublicPricingSettings = {
   singleImportServiceFeeRate: number
   serviceFeeTiers?: ServiceFeeTier[]
+  smallLotFeeFcfa?: number
+  smallLotExemptionFcfa?: number
 }
 
 export function usePricingSettings() {
@@ -24,7 +26,12 @@ export function usePricingSettings() {
         if (!response.ok || !data.success || typeof rate !== 'number' || !Number.isFinite(rate) || rate < 0 || rate > 100) {
           throw new Error('Chargement des tarifs impossible')
         }
-        if (!controller.signal.aborted) setSettings({ singleImportServiceFeeRate: rate, serviceFeeTiers: data.defaults.serviceFeeTiers })
+        if (!controller.signal.aborted) setSettings({
+          singleImportServiceFeeRate: rate,
+          serviceFeeTiers: data.defaults.serviceFeeTiers,
+          smallLotFeeFcfa: typeof data.defaults.smallLotFeeFcfa === 'number' ? data.defaults.smallLotFeeFcfa : undefined,
+          smallLotExemptionFcfa: typeof data.defaults.smallLotExemptionFcfa === 'number' ? data.defaults.smallLotExemptionFcfa : undefined,
+        })
       })
       .catch(reason => {
         if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : 'Chargement des tarifs impossible')

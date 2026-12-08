@@ -22,6 +22,8 @@ type PricingDefaultsState = {
   defaultB2BDiscountPercent: number
   inlandTransportCny: number
   marketUnitDiscountPercent: number
+  smallLotFeeFcfa: number
+  smallLotExemptionFcfa: number
   serviceFeeTiers: ServiceFeeTierSetting[]
 }
 
@@ -63,6 +65,8 @@ export default function AdminPricingDefaults() {
           defaultB2BDiscountPercent: Number(loaded.defaultB2BDiscountPercent) || 15,
           inlandTransportCny: typeof loaded.inlandTransportCny === 'number' ? loaded.inlandTransportCny : 5,
           marketUnitDiscountPercent: typeof loaded.marketUnitDiscountPercent === 'number' ? loaded.marketUnitDiscountPercent : 10,
+          smallLotFeeFcfa: typeof loaded.smallLotFeeFcfa === 'number' ? loaded.smallLotFeeFcfa : 1000,
+          smallLotExemptionFcfa: typeof loaded.smallLotExemptionFcfa === 'number' ? loaded.smallLotExemptionFcfa : 25000,
           serviceFeeTiers: Array.isArray(loaded.serviceFeeTiers) && loaded.serviceFeeTiers.length > 0
             ? loaded.serviceFeeTiers
             : DEFAULT_TIER_SETTINGS,
@@ -189,6 +193,18 @@ export default function AdminPricingDefaults() {
           <NumInput required min="0" max="30" step="0.5" className="min-h-11 w-full rounded border px-2 py-1 text-base sm:text-sm" value={defaults.marketUnitDiscountPercent}
             onChange={v => setDefaults({ ...defaults, marketUnitDiscountPercent: v ?? NaN })} />
           <p className="text-[11px] text-gray-500">Prix à l'unité (DDM et corporate) = prix de référence marché − cette remise, transport inclus</p>
+        </label>
+        <label className="space-y-1 text-xs">
+          <div>Frais petit lot (FCFA)</div>
+          <NumInput required min="0" max="20000" step="100" className="min-h-11 w-full rounded border px-2 py-1 text-base sm:text-sm" value={defaults.smallLotFeeFcfa}
+            onChange={v => setDefaults({ ...defaults, smallLotFeeFcfa: v ?? NaN })} />
+          <p className="text-[11px] text-gray-500">Une fois par commande si un article est sous son lot minimum — 0 = lot minimum jamais facturé</p>
+        </label>
+        <label className="space-y-1 text-xs">
+          <div>Frais petit lot offerts dès (FCFA d'articles)</div>
+          <NumInput required min="0" max="500000" step="500" className="min-h-11 w-full rounded border px-2 py-1 text-base sm:text-sm" value={defaults.smallLotExemptionFcfa}
+            onChange={v => setDefaults({ ...defaults, smallLotExemptionFcfa: v ?? NaN })} />
+          <p className="text-[11px] text-gray-500">Le petit lot est sans frais si le total articles du panier atteint ce seuil — l'effort logistique est par envoi</p>
         </label>
       </div>
 

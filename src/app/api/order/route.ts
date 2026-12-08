@@ -239,7 +239,14 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const total = Math.max(0, calculatedTotal - grainsDiscount - validatedPromoDiscount)
+    // Frais petit lot : la commande sous le lot minimum n'est plus refusée,
+    // elle finance l'effort logistique — offerts si le total articles dépasse le seuil.
+    const belowMin = loaded.ctx.belowMin
+    const smallLotFeeAmount = pricingDefaults.smallLotFeeFcfa ?? 1000
+    const smallLotExempt = belowMin.length > 0 && subtotal >= (pricingDefaults.smallLotExemptionFcfa ?? 25_000)
+    const smallLotFee = belowMin.length > 0 && !smallLotExempt ? smallLotFeeAmount : 0
+
+    const total = Math.max(0, calculatedTotal + smallLotFee - grainsDiscount - validatedPromoDiscount)
 
     if (internalMethod === 'sea_freight') {
       const seaFreightEligibility = pricingSnapshot.config.seaFreightEligibility
@@ -326,6 +333,7 @@ export async function POST(req: NextRequest) {
         insuranceAmount: fees.insuranceAmount,
         totalFees: fees.totalFees,
         exchangeRate,
+        smallLotFee: smallLotFee > 0 ? smallLotFee : undefined,
         quantityDiscount: quantityDiscount && quantityDiscount.amount > 0 ? {
           percent: quantityDiscount.percent,
           amount: quantityDiscount.amount,
