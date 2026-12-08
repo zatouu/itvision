@@ -62,6 +62,8 @@ export default function RichTextEditor({ value, onChange, placeholder, className
   onChangeRef.current = onChange
 
   const editor = useEditor({
+    // Next.js SSR : éviter l'initialisation pendant le rendu serveur (Tiptap v3)
+    immediatelyRender: false,
     extensions: [
       StarterKit.configure({
         heading: {
