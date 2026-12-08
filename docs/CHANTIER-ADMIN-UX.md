@@ -173,3 +173,14 @@ un endpoint de lecture unitaire sera nécessaire pour les liens profonds paginé
   pleine hauteur et plein écran en largeur mobile, autosauvegarde du brouillon intacte.
 - Astuce environnement : `WATCHPACK_POLLING=true` relance le hot-reload à travers le montage
   9p Windows/WSL (les éditions Windows ne déclenchent pas inotify sinon).
+
+### Fusion finance posée (08/12 — pilote du pattern)
+
+Première consolidation effective : les 5 pages finance (trésorerie, devis, factures,
+dépenses, comptabilité) portent désormais la barre d'onglets `AdminTabs context="finance"`
+— elles se comportent comme les onglets d'une même page Finance sans changer d'URL.
+Rapprochement bancaire reste sous-page de trésorerie. Nettoyé au passage : les `pt-16`
+de compensation de l'ancien header fixe et les Breadcrumb redondants avec le shell.
+**Si le pattern est validé par le propriétaire**, généraliser : console Xeuy (7 pages
+plateforme), après-vente marketplace (retours/remboursements/garanties/avis),
+cycle vendeur (shops/comptes-pro/ambassadeurs).
