@@ -357,7 +357,7 @@
    * - description : images du descriptif, jamais mélangées à la galerie ;
    * - jamais de produit sans image si la page en contient au moins une.
    */
-  const finalizeImages = (data) => {
+  const finalizeImages = async (data) => {
     let page = { gallery: [], description: [], variant: [], variantByName: {}, videos: [] };
     try { page = harvestPageImages(); } catch (e) { console.warn('[IT Vision] Données JSON de la page:', e); }
 
@@ -394,6 +394,25 @@
     if (gallery.length === 0) {
       const og = cleanImageUrl(document.querySelector('meta[property="og:image"]')?.getAttribute('content') || '');
       if (og && !isNoiseImage(og)) gallery = [og];
+    }
+
+    // Certificats et rapports de test scannes : les vendeurs B2B les glissent dans la
+    // galerie officielle, souvent en tete. Un document scanne n'est jamais carre
+    // (A4 portrait) alors que les photos produit des marketplaces le sont quasi
+    // toujours — les images tres allongees en portrait passent en fin de galerie,
+    // sans etre supprimees (valeur pour l'acheteur B2B, pas comme image principale).
+    const probeDims = (url) => new Promise(resolve => {
+      const img = new Image();
+      const timer = setTimeout(() => resolve({ url, w: 0, h: 0 }), 2500);
+      img.onload = () => { clearTimeout(timer); resolve({ url, w: img.naturalWidth, h: img.naturalHeight }); };
+      img.onerror = () => { clearTimeout(timer); resolve({ url, w: 0, h: 0 }); };
+      img.src = url;
+    });
+    const dims = await Promise.all(gallery.slice(0, 12).map(probeDims));
+    const docUrls = new Set(dims.filter(d => d.w > 100 && d.h / d.w > 1.18).map(d => d.url));
+    if (docUrls.size > 0) {
+      gallery = [...gallery.filter(u => !docUrls.has(u)), ...gallery.filter(u => docUrls.has(u))];
+      console.log('[IT Vision] Documents/certificats deplaces en fin de galerie:', docUrls.size);
     }
 
     const gallerySet = new Set(gallery);
@@ -1347,7 +1366,7 @@
     if (pageState.shopName && !data.supplier) data.supplier = { name: pageState.shopName };
 
     // ── IMAGES : classement final (données JSON de la page + DOM) ──
-    try { finalizeImages(data); } catch (e) { console.warn('[IT Vision] Classement images 1688:', e); }
+    try { await finalizeImages(data); } catch (e) { console.warn('[IT Vision] Classement images 1688:', e); }
 
     // ── VALEURS PAR DÉFAUT ──
     try {
@@ -2280,7 +2299,7 @@
     });
 
     // Classement final des images (données JSON de la page + DOM)
-    try { finalizeImages(data); } catch (e) { console.warn('[IT Vision] Classement images AliExpress:', e); }
+    try { await finalizeImages(data); } catch (e) { console.warn('[IT Vision] Classement images AliExpress:', e); }
 
     // Features (résumé compact)
     data.features = [
@@ -2533,7 +2552,7 @@
     } catch {}
 
     // ── IMAGES : classement final (données JSON de la page + DOM) ──
-    try { finalizeImages(data); } catch (e) { console.warn('[IT Vision] Classement images Alibaba:', e); }
+    try { await finalizeImages(data); } catch (e) { console.warn('[IT Vision] Classement images Alibaba:', e); }
 
     data.category = classifyCategory(data.name, data.description, data.specifications) || 'Catalogue import Chine';
     data.tagline = 'Import Alibaba';
