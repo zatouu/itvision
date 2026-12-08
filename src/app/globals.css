@@ -562,12 +562,12 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: linear-gradient(to bottom, var(--primary-emerald), var(--primary-purple));
+  background: var(--primary-emerald);
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(to bottom, #059669, #7C3AED);
+  background: #059669;
 }
 
 /* Amélioration des boutons et espacement */
