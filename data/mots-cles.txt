@@ -1,0 +1,72 @@
+# Catalogue téléphonie & accessoires — 50 scans
+# Usage : node scripts/1688/enqueue-scans.js data/mots-cles.txt
+# Les 4 premiers sont déjà en file ou traités — commentés ici.
+
+# ── CHARGEURS ──
+# chargeur rapide 35w usb c lightning
+# chargeur gan 45w usb c cable
+# chargeur gan 65w travel adapter
+chargeur voiture usb c charge rapide double port
+chargeur sans fil induction 15w rapide
+chargeur rapide 25w usb c compatible samsung
+multiprise chargeur usb 4 ports secteur
+chargeur gan 100w laptop usb c pd
+chargeur rapide 20w usb c pd
+
+# ── POWER BANKS ──
+# power bank 20000mah 35w fast charging
+power bank 10000mah charge rapide slim
+power bank 50000mah grande capacite
+power bank magnetique sans fil 10000mah
+
+# ── CABLES ──
+cable usb c vers usb c 100w 2m nylon
+cable lightning charge rapide 2m compatible iphone
+cable micro usb charge rapide 2m
+cable usb 3 en 1 multi lightning type c micro
+cable usb c nylon tresse renforce 3m
+cable usb c vers lightning pd 27w
+
+# ── AUDIO (generique — pas de marque dans les mots-cles) ──
+ecouteurs bluetooth tws sans fil tactile
+ecouteurs filaire usb c avec micro
+casque bluetooth pliable basses
+enceinte bluetooth portable etanche
+ecouteurs bluetooth sport crochet oreille
+
+# ── PIECES DETACHEES — reparateurs (aftermarket, validation humaine) ──
+ecran iphone 11 compatible oled
+ecran iphone 12 compatible oled
+ecran iphone 13 compatible
+ecran iphone x compatible
+ecran iphone xr compatible
+ecran samsung a54 compatible
+ecran samsung a14 compatible
+ecran samsung a34 compatible
+batterie iphone 11 compatible
+batterie iphone 12 compatible
+batterie iphone 13 compatible
+batterie samsung a52 compatible
+vitre arriere iphone 12 compatible
+connecteur charge iphone compatible nappe
+nappe connecteur charge samsung compatible
+camera arriere iphone 11 compatible
+haut parleur iphone compatible
+
+# ── ACCESSOIRES ──
+coque silicone iphone antichoc
+coque samsung galaxy transparente antichoc
+verre trempe protection ecran iphone
+verre trempe protection ecran samsung
+support telephone voiture grille ventilation magnetique
+support telephone moto velo guidon
+adaptateur usb c vers jack 3.5mm audio
+adaptateur usb c vers hdmi 4k
+hub usb c multiport hdmi usb
+anneau support telephone magnetique
+
+# ── OUTILS REPARATION (les reparateurs en consomment) ──
+kit tournevis precision reparation telephone
+kit outils ouverture smartphone ventouse spudger
+colle b7000 reparation ecran telephone
+adhesif double face reparation ecran 2mm

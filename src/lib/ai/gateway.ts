@@ -11,15 +11,17 @@
  * Variables d'environnement :
  *   DEEPSEEK_API_KEY / DEEPSEEK_BASE_URL (défaut https://api.deepseek.com/v1)
  *   DEEPSEEK_MODEL   (défaut 'deepseek-chat' — à ajuster selon l'offre en vigueur)
- *   LLM_TEXT_PROVIDER (force 'deepseek' | 'qwencloud' | 'ollama')
- *   LLM_VISION_PROVIDER (force 'qwencloud' | 'ollama')
+ *   OPENROUTER_API_KEY — backup texte gratuit (modeles ':free')
+ *   GEMINI_API_KEY — backup texte+vision gratuit (AI Studio)
+ *   LLM_TEXT_PROVIDER (force 'deepseek' | 'openrouter' | 'qwencloud' | 'gemini' | 'ollama')
+ *   LLM_VISION_PROVIDER (force 'qwencloud' | 'gemini' | 'ollama')
  *   QWEN_CLOUD_API_KEY | DASHSCOPE_API_KEY, QWEN_CLOUD_BASE_URL, QWEN_MODEL, QWEN_VL_MODEL
  *   OLLAMA_BASE_URL, OLLAMA_MODEL, OLLAMA_VL_MODEL
  *
  * Aucune clé → les appelants retombent en mode dégradé (déjà géré en amont).
  */
 
-export type LlmProviderId = 'deepseek' | 'qwencloud' | 'ollama'
+export type LlmProviderId = 'deepseek' | 'openrouter' | 'qwencloud' | 'gemini' | 'ollama'
 
 export interface TextProvider {
   id: LlmProviderId
@@ -44,6 +46,16 @@ export const OLLAMA_BASE = process.env.OLLAMA_BASE_URL || 'http://localhost:1143
 export const OLLAMA_MODEL = process.env.OLLAMA_MODEL || 'qwen3:8b'
 export const OLLAMA_VL_MODEL = process.env.OLLAMA_VL_MODEL || 'llava:13b'
 
+// OpenRouter — agregateur OpenAI-compatible, modeles ':free' gratuits (backup texte sans cout)
+export const OPENROUTER_BASE = process.env.OPENROUTER_BASE_URL || 'https://openrouter.ai/api/v1'
+export const OPENROUTER_KEY = process.env.OPENROUTER_API_KEY || ''
+export const OPENROUTER_MODEL = process.env.OPENROUTER_MODEL || 'meta-llama/llama-3.3-70b-instruct:free'
+
+// Gemini — endpoint OpenAI-compatible de Google AI Studio, free tier genereux, vision comprise
+export const GEMINI_BASE = process.env.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta/openai'
+export const GEMINI_KEY = process.env.GEMINI_API_KEY || ''
+export const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash'
+
 /** Fournisseurs texte configurés, dans l'ordre de préférence. */
 export function textProviders(): TextProvider[] {
   const forced = (process.env.LLM_TEXT_PROVIDER || '').trim().toLowerCase()
@@ -51,6 +63,9 @@ export function textProviders(): TextProvider[] {
 
   if (DEEPSEEK_KEY) {
     all.push({ id: 'deepseek', label: 'DeepSeek', baseUrl: DEEPSEEK_BASE, apiKey: DEEPSEEK_KEY, model: DEEPSEEK_MODEL })
+  }
+  if (OPENROUTER_KEY) {
+    all.push({ id: 'openrouter', label: 'OpenRouter', baseUrl: OPENROUTER_BASE, apiKey: OPENROUTER_KEY, model: OPENROUTER_MODEL })
   }
   if (QWEN_CLOUD_KEY) {
     all.push({
@@ -79,6 +94,9 @@ export function visionProviders(): TextProvider[] {
 
   if (QWEN_CLOUD_KEY) {
     all.push({ id: 'qwencloud', label: 'Qwen-VL', baseUrl: QWEN_CLOUD_BASE, apiKey: QWEN_CLOUD_KEY, model: QWEN_VL_MODEL })
+  }
+  if (GEMINI_KEY) {
+    all.push({ id: 'gemini', label: 'Gemini', baseUrl: GEMINI_BASE, apiKey: GEMINI_KEY, model: GEMINI_MODEL })
   }
   all.push({ id: 'ollama', label: 'Ollama (vision)', baseUrl: OLLAMA_BASE, model: OLLAMA_VL_MODEL })
 

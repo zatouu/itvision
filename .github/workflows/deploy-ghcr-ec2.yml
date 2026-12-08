@@ -459,6 +459,8 @@ jobs:
             echo "SENTRY_DSN=${{ secrets.SENTRY_DSN }}" >> .env.ec2
             echo "DEEPSEEK_API_KEY=${{ secrets.DEEPSEEK_API_KEY }}" >> .env.ec2
             echo "DEEPSEEK_MODEL=${{ vars.DEEPSEEK_MODEL }}" >> .env.ec2
+            echo "OPENROUTER_API_KEY=${{ secrets.OPENROUTER_API_KEY }}" >> .env.ec2
+            echo "GEMINI_API_KEY=${{ secrets.GEMINI_API_KEY }}" >> .env.ec2
             echo "LLM_TEXT_PROVIDER=${{ vars.LLM_TEXT_PROVIDER }}" >> .env.ec2
             echo "ALIEXPRESS_RAPIDAPI_KEY=${{ secrets.ALIEXPRESS_RAPIDAPI_KEY }}" >> .env.ec2
             echo "AGENT_WORKER_ENABLED=${{ vars.AGENT_WORKER_ENABLED || 'false' }}" >> .env.ec2
