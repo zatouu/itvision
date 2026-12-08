@@ -196,3 +196,30 @@ Pattern finance validé (« oui poursuis ») → appliqué à :
 Barre d'onglets responsive (défilement horizontal mobile). URLs inchangées.
 Reste : landings marketplace/xeuy façon corporate, harmonisation du thème
 sombre de garanties, convergence des dashboards analytiques (point D, spéculatif).
+
+### Landings xeuy et marketplace (08/12)
+
+- `/admin/platform` : vue d'ensemble dense Xeuy Bi (stats wallets/KYC/
+  remboursements/retraits + accès rapides), premier onglet de la console,
+  landing de l'espace. `AdminTabs` passe au « plus long préfixe gagne » —
+  un onglet racine ne masque plus ses frères.
+- `EspaceActionStrip` : le « À traiter » de la file transversale filtré par
+  espace, extrait de corporate et réutilisé sur les deux landings.
+- `/admin/marketplace` : strip injecté, breadcrumb hérité retiré. Dette
+  connue : `AdminMarketplaceManager` (843 l.) mélange maintenance, stock,
+  retours et chat commandes — ce n'est pas le pilotage du marketplace DDM
+  produits/commandes ; son re-mappage est une décision produit à prendre.
+- Scrollbar globale : dégradé émeraude→violet remplacé par le vert simple.
+
+### Démantèlement marketplace (08/12 — option 2 validée)
+
+`AdminMarketplaceManager` n'était pas le pilotage DDM : c'était le centre
+opérationnel des **missions de maintenance corporate** (enchères techniciens,
+`/api/maintenance/activities`) mal nommé et mal placé. Démantelé :
+- renommé `AdminMissionCenter` et relocalisé dans `/admin/maintenance/missions`
+  (entrée « Missions & enchères » dans Corporate › Maintenance) — aucune
+  fonctionnalité perdue, le contenu retrouve son domaine ;
+- `/admin/marketplace` reconstruite en vraie vue d'ensemble DDM dense :
+  commandes du jour, commandes à traiter, boutiques en attente, retours
+  demandés + strip « À traiter » + accès rapides par cycle (après-vente,
+  vendeurs, catalogue, tunnel).
