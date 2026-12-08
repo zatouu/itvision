@@ -27,6 +27,7 @@ const tabsByContext: Record<Props['context'], Tab[]> = {
   // éclatées en entrées de menu — même réalité d'exploitation de l'app.
   // Ordre métier : mesure, flux de points, validations, réglages.
   xeuy: [
+    { label: 'Vue d’ensemble', href: '/admin/platform' },
     { label: 'Analytics', href: '/admin/platform/analytics' },
     { label: 'Wallets', href: '/admin/platform/wallets' },
     { label: 'Transactions', href: '/admin/platform/transactions' },
@@ -87,12 +88,19 @@ export default function AdminTabs({ context }: Props) {
     return null
   }
 
+  const bestMatch = tabs
+    .map(t => t.href.split('?')[0])
+    .filter(p => pathname === p || pathname.startsWith(p + '/'))
+    .sort((a, b) => b.length - a.length)[0] ?? null
+
   return (
     <div className="border-b border-stone-200 mb-6">
       <div className="flex items-center gap-2 overflow-x-auto">
         {tabs.map((tab, index) => {
           const [tabPath, tabQuery = ''] = tab.href.split('?')
-          let active = pathname === tabPath || pathname.startsWith(tabPath)
+          // Le plus long préfixe gagne — sinon un onglet racine (ex. la vue
+          // d'ensemble /admin/platform) resterait actif sur tous ses frères.
+          let active = tabPath === bestMatch
 
           if (active && tabQuery) {
             const expectedParams = new URLSearchParams(tabQuery)

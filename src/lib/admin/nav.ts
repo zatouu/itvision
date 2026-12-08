@@ -307,7 +307,7 @@ export const ADMIN_ESPACES: AdminEspace[] = [
     promise: 'L’app de services, en main.',
     icon: Globe,
     hue: 'emerald',
-    landingHref: '/admin/platform/analytics',
+    landingHref: '/admin/platform',
     items: [
       {
         id: 'plateforme',

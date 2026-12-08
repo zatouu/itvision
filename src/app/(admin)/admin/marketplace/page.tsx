@@ -1,5 +1,5 @@
-import Breadcrumb from '@/components/Breadcrumb'
 import AdminMarketplaceManager from '@/components/AdminMarketplaceManager'
+import EspaceActionStrip from '@/components/admin/EspaceActionStrip'
 import { cookies } from 'next/headers'
 import { verifyAuthToken } from '@/lib/jwt'
 
@@ -28,11 +28,8 @@ export default async function AdminMarketplacePage() {
 
   return (
     <div>
-      <Breadcrumb 
-        backHref="/admin" 
-        backLabel="Retour au dashboard"
-      />
-      <div className="mt-4">
+      <div className="p-6 max-w-7xl mx-auto">
+        <EspaceActionStrip espace="marketplace" />
         <AdminMarketplaceManager />
       </div>
     </div>
