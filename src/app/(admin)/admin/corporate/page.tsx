@@ -1,38 +1,28 @@
 'use client'
 
 import Link from 'next/link'
-import { RefreshCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
-import { 
-  TrendingUp,
-  Users2,
+import {
+  RefreshCw,
   Building2,
   ArrowRight,
   ShieldCheck,
-  Calendar,
   FileText,
-  Activity,
-  BarChart3,
-  Clock,
-  CheckCircle2,
   AlertCircle,
   Plus,
-  Download,
-  TrendingDown
+  FolderKanban,
+  Users2,
+  Wallet,
+  Wrench,
+  type LucideIcon
 } from 'lucide-react'
-import KPICard from '@/components/admin/KPICard'
-import ProgressRing from '@/components/admin/ProgressRing'
-type ClientCard = {
-  id: string
-  name: string
-  company?: string
-  contact?: string
-  phone: string
-  email: string
-  activeContracts: number
-  address?: string
-}
+
+/**
+ * Corporate — vue d'ensemble.
+ * Landing de l'espace : orienter, résumer, agir. Dense et compacte
+ * (exigence propriétaire : pas de grandes cartes peu informatives) —
+ * le détail de chaque flux vit dans sa page dédiée, liée depuis les lignes.
+ */
 
 type ProjectHighlight = {
   id: string
@@ -40,114 +30,133 @@ type ProjectHighlight = {
   client: string
   status: string
   serviceType?: string
-  startDate?: string
   progress?: number
 }
 
-type TechnicianRollup = {
-  total: number
-  available: number
-  active: number
+type ClientRow = {
+  id: string
+  name: string
+  company?: string
+  activeContracts: number
 }
 
-type PortalMetrics = {
-  totalClients: number
-  activeClients: number
-  portalEnabledClients: number
-}
-
-type MaintenanceContractCard = {
+type ContractRow = {
   id: string
   name: string
   clientName: string
   status: string
-  type: string
   annualPrice: number
-  usageRate: number
   daysUntilExpiration: number | null
   isNearExpiration: boolean
   isExpired: boolean
-  responseTime?: string
-  supportHours?: string
-  equipment?: Array<{
-    type: string
-    quantity: number
-    location?: string
-  }>
 }
 
-type MaintenanceMetrics = {
-  total: number
-  active: number
-  expiringSoon: number
-  annualRevenue: number
-  avgUsageRate: number
+type QueueItem = {
+  id: string
+  espace: string
+  label: string
+  count: number
+  href: string
+  priority: 'high' | 'medium' | 'low'
 }
 
-type MaintenanceClientSummary = {
-  clientName: string
-  totalValue: number
-  activeContracts: number
-  expiringSoon: number
+function formatFcfa(value: number) {
+  if (!Number.isFinite(value) || value <= 0) return '0 F'
+  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)} M F`
+  if (value >= 1_000) return `${Math.round(value / 1_000)} K F`
+  return `${value.toLocaleString('fr-FR')} F`
 }
 
-export default function AdminDashboard() {
-  const router = useRouter()
-  const [isAuthenticated, setIsAuthenticated] = useState(false)
+function expirationLabel(days: number | null, isExpired: boolean) {
+  if (isExpired || (days !== null && days < 0)) return { text: 'Expiré', cls: 'bg-red-100 text-red-700' }
+  if (days === null) return { text: '—', cls: 'bg-stone-100 text-stone-500' }
+  if (days === 0) return { text: "Aujourd'hui", cls: 'bg-red-100 text-red-700' }
+  if (days <= 30) return { text: `${days} j`, cls: 'bg-red-100 text-red-700' }
+  if (days <= 60) return { text: `${days} j`, cls: 'bg-amber-100 text-amber-700' }
+  return { text: `${days} j`, cls: 'bg-stone-100 text-stone-600' }
+}
+
+function StatCard({ icon: Icon, label, value, sub, href, tone = 'stone' }: {
+  icon: LucideIcon
+  label: string
+  value: string | number
+  sub?: string
+  href: string
+  tone?: 'emerald' | 'amber' | 'stone'
+}) {
+  const tones = {
+    emerald: 'bg-emerald-50 text-emerald-700',
+    amber: 'bg-amber-50 text-amber-700',
+    stone: 'bg-stone-100 text-stone-600'
+  }
+  return (
+    <Link href={href} className="group bg-white rounded-xl border border-stone-200 p-4 hover:border-emerald-300 hover:shadow-sm transition-all">
+      <div className="flex items-center justify-between mb-2">
+        <span className={`inline-flex h-7 w-7 items-center justify-center rounded-lg ${tones[tone]}`}>
+          <Icon className="h-4 w-4" />
+        </span>
+        <ArrowRight className="h-3.5 w-3.5 text-stone-300 group-hover:text-emerald-600 transition-colors" />
+      </div>
+      <p className="text-2xl font-bold text-stone-900 tabular-nums leading-none">{value}</p>
+      <p className="mt-1.5 text-xs font-medium text-stone-500">{label}</p>
+      {sub && <p className="text-[11px] text-stone-400 mt-0.5">{sub}</p>}
+    </Link>
+  )
+}
+
+function SectionCard({ title, count, href, children }: {
+  title: string
+  count?: number
+  href: string
+  children: React.ReactNode
+}) {
+  return (
+    <section className="bg-white rounded-xl border border-stone-200 overflow-hidden">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-stone-100">
+        <h2 className="text-sm font-semibold text-stone-900 flex items-center gap-2">
+          {title}
+          {typeof count === 'number' && count > 0 && (
+            <span className="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-stone-100 text-stone-600 text-[11px] font-bold tabular-nums">{count}</span>
+          )}
+        </h2>
+        <Link href={href} className="text-xs font-medium text-emerald-700 hover:text-emerald-800 inline-flex items-center gap-1">
+          Voir tout <ArrowRight className="h-3 w-3" />
+        </Link>
+      </div>
+      {children}
+    </section>
+  )
+}
+
+function EmptyRow({ text }: { text: string }) {
+  return <p className="px-4 py-6 text-center text-xs text-stone-400">{text}</p>
+}
+
+export default function CorporateOverview() {
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
-  const [kpis, setKpis] = useState({ quotes: 0, projectsActive: 0, techniciansAvailable: 0 })
-  const [recentClients, setRecentClients] = useState<ClientCard[]>([])
-  const [projectHighlights, setProjectHighlights] = useState<ProjectHighlight[]>([])
-  const [technicians, setTechnicians] = useState<TechnicianRollup>({ total: 0, available: 0, active: 0 })
-  const [portalMetrics, setPortalMetrics] = useState<PortalMetrics>({ totalClients: 0, activeClients: 0, portalEnabledClients: 0 })
   const [lastUpdatedAt, setLastUpdatedAt] = useState<Date | null>(null)
-  const [maintenanceContracts, setMaintenanceContracts] = useState<MaintenanceContractCard[]>([])
-  const [maintenanceExpiring, setMaintenanceExpiring] = useState<MaintenanceContractCard[]>([])
-  const [maintenanceMetrics, setMaintenanceMetrics] = useState<MaintenanceMetrics>({
-    total: 0,
-    active: 0,
-    expiringSoon: 0,
-    annualRevenue: 0,
-    avgUsageRate: 0
-  })
-  const [maintenanceTopClients, setMaintenanceTopClients] = useState<MaintenanceClientSummary[]>([])
-
-
-  useEffect(() => {
-    const checkAuth = async () => {
-      try {
-        const response = await fetch('/api/auth/login', {
-          method: 'GET',
-          credentials: 'include'
-        })
-        
-        if (response.ok) {
-          setIsAuthenticated(true)
-        } else {
-          router.push('/login')
-        }
-      } catch (error) {
-        console.error('Auth check error:', error)
-        router.push('/login')
-      } finally {
-        setLoading(false)
-      }
-    }
-
-    checkAuth()
-  }, [router])
+  const [quotesCount, setQuotesCount] = useState(0)
+  const [projects, setProjects] = useState<ProjectHighlight[]>([])
+  const [projectsTotal, setProjectsTotal] = useState(0)
+  const [techs, setTechs] = useState({ total: 0, available: 0 })
+  const [clients, setClients] = useState<ClientRow[]>([])
+  const [clientsTotal, setClientsTotal] = useState(0)
+  const [contracts, setContracts] = useState<ContractRow[]>([])
+  const [contractStats, setContractStats] = useState({ active: 0, expiringSoon: 0, annualRevenue: 0 })
+  const [actions, setActions] = useState<QueueItem[]>([])
 
   const loadDashboardData = async () => {
     setRefreshing(true)
     try {
-      const [quotesRes, projectsRes, techListRes, techAvailableRes, clientsRes, maintenanceContractsRes] = await Promise.all([
+      const [quotesRes, projectsRes, techListRes, techAvailableRes, clientsRes, contractsRes, queueRes] = await Promise.all([
         fetch('/api/quotes', { credentials: 'include' }),
         fetch('/api/projects?status=in_progress&limit=6', { credentials: 'include' }),
-        fetch('/api/technicians?limit=6', { credentials: 'include' }),
+        fetch('/api/technicians?limit=1', { credentials: 'include' }),
         fetch('/api/technicians?available=true&limit=1', { credentials: 'include' }),
         fetch('/api/tech/clients?limit=5', { credentials: 'include' }),
-        fetch('/api/maintenance/contracts?status=all', { credentials: 'include' })
+        fetch('/api/maintenance/contracts?status=all', { credentials: 'include' }),
+        fetch('/api/admin/action-queue', { credentials: 'include' })
       ])
 
       const quotesData = quotesRes.ok ? await quotesRes.json() : null
@@ -155,682 +164,255 @@ export default function AdminDashboard() {
       const techListData = techListRes.ok ? await techListRes.json() : null
       const techAvailableData = techAvailableRes.ok ? await techAvailableRes.json() : null
       const clientsData = clientsRes.ok ? await clientsRes.json() : null
-      const maintenanceData = maintenanceContractsRes.ok ? await maintenanceContractsRes.json() : null
+      const contractsData = contractsRes.ok ? await contractsRes.json() : null
+      const queueData = queueRes.ok ? await queueRes.json() : null
 
-      const quotesCount = quotesData?.items?.length || 0
-      const projectsActive = projectsData?.projects?.length || 0
-      const techniciansAvailable = techAvailableData?.total || 0
-
-      setKpis({ quotes: quotesCount, projectsActive, techniciansAvailable })
+      setQuotesCount(quotesData?.items?.length || 0)
 
       if (Array.isArray(projectsData?.projects)) {
-        const formattedProjects: ProjectHighlight[] = projectsData.projects.slice(0, 5).map((project: any) => ({
-          id: project._id || project.id,
-          name: project.name,
-          client: project.clientId?.name || project.client?.name || 'Client',
-          status: String(project.status || 'lead').toUpperCase(),
-          serviceType: project.serviceType || 'Général',
-          startDate: project.startDate
-        }))
-        setProjectHighlights(formattedProjects)
+        setProjectsTotal(projectsData.total || projectsData.projects.length)
+        setProjects(projectsData.projects.slice(0, 5).map((p: any) => ({
+          id: p._id || p.id,
+          name: p.name,
+          client: p.clientId?.name || p.client?.name || 'Client',
+          status: String(p.status || 'in_progress'),
+          serviceType: p.serviceType,
+          progress: typeof p.progress === 'number' ? p.progress : undefined
+        })))
       }
 
-      if (Array.isArray(techListData?.technicians)) {
-        const total = techListData.total || techListData.technicians.length
-        const active = techListData.technicians.filter((tech: any) => tech.isAvailable !== false).length
-        setTechnicians({ total, available: techniciansAvailable, active })
-      }
+      setTechs({
+        total: techListData?.total || 0,
+        available: techAvailableData?.total || 0
+      })
 
       if (clientsData?.success) {
-        const formattedClients: ClientCard[] = Array.isArray(clientsData.clients) ? clientsData.clients.map((client: any) => ({
-          id: client.id,
-          name: client.name,
-          company: client.company,
-          contact: client.contactPerson,
-          phone: client.phone,
-          email: client.email,
-          activeContracts: Array.isArray(client.activeContracts) ? client.activeContracts.length : 0,
-          address: client.address
-        })) : []
-        setRecentClients(formattedClients)
-
-        setPortalMetrics({
-          totalClients: clientsData.metrics?.totalClients || 0,
-          activeClients: clientsData.metrics?.activeClients || 0,
-          portalEnabledClients: clientsData.metrics?.portalEnabledClients || 0
-        })
+        setClientsTotal(clientsData.metrics?.totalClients || 0)
+        setClients(Array.isArray(clientsData.clients) ? clientsData.clients.map((c: any) => ({
+          id: c.id,
+          name: c.company || c.name,
+          company: c.company,
+          activeContracts: Array.isArray(c.activeContracts) ? c.activeContracts.length : 0
+        })) : [])
       }
 
-      if (maintenanceData?.success && Array.isArray(maintenanceData.contracts)) {
-        const formattedContracts: MaintenanceContractCard[] = maintenanceData.contracts.map((contract: any) => {
-          const status = String(contract.status || 'draft').toLowerCase()
-          return {
-            id: contract._id?.toString() || contract.contractNumber || `contract-${Math.random().toString(36).slice(2, 9)}`,
-            name: contract.name || 'Contrat de maintenance',
-            clientName: contract.clientId?.company || contract.clientId?.name || contract.client?.name || 'Client',
-            status,
-            type: contract.type || 'général',
-            annualPrice: contract.annualPrice || 0,
-            usageRate: typeof contract.usageRate === 'number' ? contract.usageRate : 0,
-            daysUntilExpiration: typeof contract.daysUntilExpiration === 'number' ? contract.daysUntilExpiration : null,
-            isNearExpiration: Boolean(contract.isNearExpiration),
-            isExpired: Boolean(contract.isExpired),
-            responseTime: contract.coverage?.responseTime,
-            supportHours: contract.coverage?.supportHours,
-            equipment: Array.isArray(contract.equipment)
-              ? contract.equipment.map((item: any) => ({
-                  type: item?.type || 'Équipement',
-                  quantity: Number(item?.quantity) || 0,
-                  location: item?.location
-                }))
-              : []
-          }
-        })
+      if (contractsData?.success && Array.isArray(contractsData.contracts)) {
+        const rows: ContractRow[] = contractsData.contracts.map((c: any) => ({
+          id: c._id?.toString() || c.contractNumber,
+          name: c.name || 'Contrat de maintenance',
+          clientName: c.clientId?.company || c.clientId?.name || c.client?.name || 'Client',
+          status: String(c.status || 'draft').toLowerCase(),
+          annualPrice: c.annualPrice || 0,
+          daysUntilExpiration: typeof c.daysUntilExpiration === 'number' ? c.daysUntilExpiration : null,
+          isNearExpiration: Boolean(c.isNearExpiration),
+          isExpired: Boolean(c.isExpired)
+        }))
+        const active = rows.filter(c => c.status === 'active')
+        const expiring = active.filter(c => c.isNearExpiration).length
+        const revenue = active.reduce((sum, c) => sum + c.annualPrice, 0)
+        setContractStats({ active: active.length, expiringSoon: expiring, annualRevenue: revenue })
 
-        const total = formattedContracts.length
-        const activeContracts = formattedContracts.filter((contract) => contract.status === 'active')
-        const expiringSoon = activeContracts.filter((contract) => contract.isNearExpiration).length
-        const annualRevenue = activeContracts.reduce((sum, contract) => sum + contract.annualPrice, 0)
-        const avgUsageRate = activeContracts.length
-          ? Math.round(activeContracts.reduce((sum, contract) => sum + contract.usageRate, 0) / activeContracts.length)
-          : 0
+        // Les contrats qui demandent une action d'abord : expirés, puis plus proches échéances
+        const sorted = [...rows]
+          .filter(c => c.status === 'active' || c.isExpired)
+          .sort((a, b) => (a.daysUntilExpiration ?? 9999) - (b.daysUntilExpiration ?? 9999))
+        setContracts(sorted.slice(0, 6))
+      }
 
-        const sortedByExpiration = [...formattedContracts].sort((a, b) => {
-          const aValue = typeof a.daysUntilExpiration === 'number' ? a.daysUntilExpiration : Number.MAX_SAFE_INTEGER
-          const bValue = typeof b.daysUntilExpiration === 'number' ? b.daysUntilExpiration : Number.MAX_SAFE_INTEGER
-          return aValue - bValue
-        })
-
-        const expiringContracts = sortedByExpiration.filter((contract) => contract.isNearExpiration && !contract.isExpired)
-
-        const clientSummaryMap = new Map<string, MaintenanceClientSummary>()
-        activeContracts.forEach((contract) => {
-          const summary = clientSummaryMap.get(contract.clientName) || {
-            clientName: contract.clientName,
-            totalValue: 0,
-            activeContracts: 0,
-            expiringSoon: 0
-          }
-          summary.totalValue += contract.annualPrice
-          summary.activeContracts += 1
-          if (contract.isNearExpiration) {
-            summary.expiringSoon += 1
-          }
-          clientSummaryMap.set(contract.clientName, summary)
-        })
-
-        const topClients = Array.from(clientSummaryMap.values())
-          .sort((a, b) => b.totalValue - a.totalValue)
-          .slice(0, 3)
-
-        setMaintenanceMetrics({
-          total,
-          active: activeContracts.length,
-          expiringSoon,
-          annualRevenue,
-          avgUsageRate
-        })
-        setMaintenanceContracts(sortedByExpiration.slice(0, 4))
-        setMaintenanceExpiring(expiringContracts.slice(0, 4))
-        setMaintenanceTopClients(topClients)
-      } else {
-        setMaintenanceMetrics({
-          total: 0,
-          active: 0,
-          expiringSoon: 0,
-          annualRevenue: 0,
-          avgUsageRate: 0
-        })
-        setMaintenanceContracts([])
-        setMaintenanceExpiring([])
-        setMaintenanceTopClients([])
+      if (Array.isArray(queueData?.items)) {
+        setActions(queueData.items.filter((item: QueueItem) => item.espace === 'corporate'))
       }
     } catch (error) {
-      console.error('Erreur chargement dashboard:', error)
+      console.error('Erreur chargement vue d\'ensemble:', error)
     } finally {
       setLastUpdatedAt(new Date())
       setRefreshing(false)
+      setLoading(false)
     }
   }
 
   useEffect(() => {
-    if (!loading && isAuthenticated) {
-      loadDashboardData()
-    }
-  }, [loading, isAuthenticated])
+    loadDashboardData()
+  }, [])
 
   if (loading) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center">
-        <div className="text-center space-y-4">
-          <div className="animate-spin rounded-full h-16 w-16 border-4 border-emerald-600 border-t-transparent mx-auto"></div>
-          <p className="text-sm text-stone-600">Chargement du tableau de bord...</p>
-        </div>
+        <div className="animate-spin rounded-full h-12 w-12 border-4 border-emerald-600 border-t-transparent" />
       </div>
     )
   }
 
-  if (!isAuthenticated) {
-    return null
-  }
-
-  const formatCurrencyValue = (value: number) => {
-    if (!Number.isFinite(value) || value <= 0) return '0 F CFA'
-    if (value >= 1_000_000) {
-      return `${(value / 1_000_000).toFixed(1)} M F CFA`
-    }
-    if (value >= 1_000) {
-      return `${Math.round(value / 1_000)} K F CFA`
-    }
-    return `${value.toLocaleString('fr-FR')} F CFA`
-  }
-
-  const formatContractStatus = (status: string) => status.replace(/_/g, ' ').toUpperCase()
-
-  const getMaintenanceStatusClasses = (status: string) => {
-    switch (status) {
-      case 'active':
-        return 'bg-emerald-100 text-emerald-700'
-      case 'suspended':
-      case 'on_hold':
-        return 'bg-amber-100 text-amber-700'
-      case 'expired':
-        return 'bg-red-100 text-red-700'
-      default:
-        return 'bg-stone-100 text-stone-700'
-    }
-  }
-
-  const formatDaysUntilExpiration = (days: number | null, isExpired: boolean) => {
-    if (isExpired) return 'Expiré'
-    if (days === null) return '—'
-    if (days < 0) return 'Expiré'
-    if (days === 0) return "Aujourd'hui"
-    return `${days} j`
-  }
-
-  const getUsageRateDisplay = (usageRate: number) => Math.min(100, Math.max(0, Math.round(usageRate || 0)))
-
   return (
-    <div>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
-        
-        {/* En-tête sobre — le hero immersif vit désormais dans le hub /admin */}
-        <section className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold text-stone-900">Corporate — vue d'ensemble</h1>
-            <p className="text-sm text-stone-500 mt-1">Devis, projets, équipe et maintenance clients B2B</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            {lastUpdatedAt && (
-              <span className="flex items-center gap-2 text-xs text-stone-500">
-                <Clock className="h-3 w-3" />
-                {lastUpdatedAt.toLocaleTimeString('fr-FR')}
-              </span>
-            )}
-            <button
-              onClick={loadDashboardData}
-              disabled={refreshing}
-              className="inline-flex items-center gap-2 rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs font-medium text-stone-700 hover:bg-stone-50 transition disabled:opacity-50"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
-              {refreshing ? 'Actualisation...' : 'Actualiser'}
-            </button>
-            <Link
-              href="/admin/devis"
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800 transition shadow-sm"
-            >
-              <FileText className="h-4 w-4" />
-              Nouveau devis
-            </Link>
-          </div>
-        </section>
-
-        {/* KPIs avec graphiques */}
-        <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          <KPICard
-            title="Devis en cours"
-            value={kpis.quotes}
-            icon={FileText}
-            color="green"
-            percentage={75}
-            trend="up"
-            link="/admin/devis"
-            linkText="Créer un devis"
-          />
-          
-          <KPICard
-            title="Projets actifs"
-            value={kpis.projectsActive}
-            icon={TrendingUp}
-            color="blue"
-            percentage={85}
-            trend="up"
-            link="/admin/planning"
-            linkText="Voir le planning"
-          />
-          
-          <KPICard
-            title="Techniciens dispo"
-            value={technicians.available}
-            icon={Users2}
-            color="purple"
-            percentage={technicians.total > 0 ? Math.round((technicians.available / technicians.total) * 100) : 0}
-            trend="neutral"
-            link="/admin/users"
-            linkText="Gérer l'équipe"
-          />
-          
-          <KPICard
-            title="Clients actifs"
-            value={portalMetrics.activeClients}
-            icon={Building2}
-            color="orange"
-            percentage={portalMetrics.totalClients > 0 ? Math.round((portalMetrics.activeClients / portalMetrics.totalClients) * 100) : 0}
-            trend="up"
-            link="/admin/clients"
-            linkText="Voir les clients"
-          />
-        </section>
-
-        {/* Graphiques de performance */}
-        <section className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Revenus contrats maintenance */}
-          <div className="bg-white rounded-2xl border border-stone-200 p-6 shadow-sm hover:shadow-md transition-shadow">
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <h3 className="text-sm font-medium text-stone-500">Revenus annuels contrats</h3>
-                <p className="text-2xl font-bold text-stone-900 mt-1">{formatCurrencyValue(maintenanceMetrics.annualRevenue)}</p>
-                <span className="text-xs text-stone-500 font-medium">Maintenance</span>
-              </div>
-              <div className="bg-emerald-100 p-3 rounded-xl">
-                <BarChart3 className="h-5 w-5 text-emerald-700" />
-              </div>
-            </div>
-          </div>
-
-          {/* Taux de conversion */}
-          <div className="bg-white rounded-2xl border border-stone-200 p-6 shadow-sm hover:shadow-md transition-shadow">
-            <div className="flex items-center justify-between mb-6">
-              <div>
-                <h3 className="text-sm font-medium text-stone-500">Conversion devis → projets</h3>
-                <p className="text-2xl font-bold text-stone-900 mt-1">{kpis.quotes > 0 ? Math.round((kpis.projectsActive / kpis.quotes) * 100) : 0}%</p>
-              </div>
-              <div className="bg-blue-100 p-3 rounded-xl">
-                <TrendingUp className="h-5 w-5 text-blue-600" />
-              </div>
-            </div>
-            <div className="flex items-center justify-center">
-              <ProgressRing 
-                radius={60} 
-                stroke={8} 
-                progress={kpis.quotes > 0 ? Math.round((kpis.projectsActive / kpis.quotes) * 100) : 0} 
-                color="#3b82f6"
-              />
-            </div>
-          </div>
-
-          {/* Utilisation moyenne contrats maintenance */}
-          <div className="bg-white rounded-2xl border border-stone-200 p-6 shadow-sm hover:shadow-md transition-shadow">
-            <div className="flex items-center justify-between mb-6">
-              <div>
-                <h3 className="text-sm font-medium text-stone-500">Utilisation moyenne contrats</h3>
-                <p className="text-2xl font-bold text-stone-900 mt-1">{maintenanceMetrics.avgUsageRate}%</p>
-              </div>
-              <div className="bg-purple-100 p-3 rounded-xl">
-                <Activity className="h-5 w-5 text-purple-600" />
-              </div>
-            </div>
-            <div className="flex items-center justify-center">
-              <ProgressRing 
-                radius={60} 
-                stroke={8} 
-                progress={maintenanceMetrics.avgUsageRate} 
-                color="#a855f7"
-              />
-            </div>
-          </div>
-        </section>
-
-        {/* Activité récente - Condensé */}
-        <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          
-          {/* Projets actifs */}
-          <div className="bg-white rounded-2xl border border-stone-200 p-6 shadow-sm">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold text-stone-900">Projets en cours</h2>
-              <Link href="/admin/planning" className="text-sm text-emerald-600 hover:text-emerald-700 font-medium">
-                Voir tout →
-              </Link>
-            </div>
-            
-            {projectHighlights.length === 0 ? (
-              <div className="text-center py-8">
-                <Calendar className="h-12 w-12 text-stone-300 mx-auto mb-3" />
-                <p className="text-sm text-stone-500">Aucun projet en cours</p>
-                <Link 
-                  href="/admin/planning"
-                  className="inline-flex items-center gap-2 mt-4 px-4 py-2 bg-emerald-50 text-emerald-700 rounded-lg text-sm font-medium hover:bg-emerald-100 transition"
-                >
-                  <Plus className="h-4 w-4" />
-                  Créer un projet
-                </Link>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {projectHighlights.slice(0, 3).map((project) => (
-                  <div key={project.id} className="flex items-center gap-3 p-3 rounded-lg border border-stone-100 hover:border-emerald-200 hover:bg-emerald-50/30 transition">
-                    <div className={`w-2 h-2 rounded-full ${
-                      project.status === 'IN_PROGRESS' ? 'bg-emerald-500' : 'bg-stone-300'
-                    }`} />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-stone-900 truncate">{project.name}</p>
-                      <p className="text-xs text-stone-500">{project.client}</p>
-                    </div>
-                    <span className="text-xs text-stone-400">{project.serviceType}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Clients récents */}
-          <div className="bg-white rounded-2xl border border-stone-200 p-6 shadow-sm">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold text-stone-900">Clients récents</h2>
-              <Link href="/admin/clients" className="text-sm text-emerald-600 hover:text-emerald-700 font-medium">
-                Voir tout →
-              </Link>
-            </div>
-            
-            {recentClients.length === 0 ? (
-              <div className="text-center py-8">
-                <Building2 className="h-12 w-12 text-stone-300 mx-auto mb-3" />
-                <p className="text-sm text-stone-500">Aucun client enregistré</p>
-                <Link 
-                  href="/admin/clients"
-                  className="inline-flex items-center gap-2 mt-4 px-4 py-2 bg-blue-50 text-blue-700 rounded-lg text-sm font-medium hover:bg-blue-100 transition"
-                >
-                  <Plus className="h-4 w-4" />
-                  Ajouter un client
-                </Link>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {recentClients.slice(0, 3).map((client) => (
-                  <div key={client.id} className="flex items-center gap-3 p-3 rounded-lg border border-stone-100 hover:border-blue-200 hover:bg-blue-50/30 transition">
-                    <div className="flex-shrink-0 w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white font-semibold text-sm">
-                      {(client.company || client.name).charAt(0).toUpperCase()}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-stone-900 truncate">
-                        {client.company || client.name}
-                      </p>
-                      <p className="text-xs text-stone-500 truncate">{client.email}</p>
-                    </div>
-                    {client.activeContracts > 0 && (
-                      <span className="flex-shrink-0 px-2 py-1 bg-emerald-100 text-emerald-800 rounded-full text-xs font-medium">
-                        {client.activeContracts}
-                      </span>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </section>
-
-        {/* Maintenance & Contrats */}
-        <section className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-          <div className="bg-white rounded-2xl border border-stone-200 p-6 shadow-sm">
-            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
-              <div>
-                <h2 className="text-lg font-semibold text-stone-900">Maintenance clients</h2>
-                <p className="text-sm text-stone-500">Contrats actifs, renouvellements et couverture SLA</p>
-              </div>
-              <Link
-                href="/admin/clients"
-                className="inline-flex items-center gap-2 text-sm font-medium text-emerald-600 hover:text-emerald-700"
-              >
-                Centre maintenance
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            </div>
-
-            <div className="flex flex-wrap gap-3 mb-6">
-              <Link
-                href="/admin/clients?newMaintenance=true"
-                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-700 text-xs font-semibold hover:bg-emerald-200 transition"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                Nouveau contrat
-              </Link>
-              <Link
-                href="/admin/projects?filter=maintenance"
-                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white border border-stone-200 text-xs font-semibold text-stone-700 hover:border-emerald-200 hover:text-emerald-700 transition"
-              >
-                <FileText className="h-3.5 w-3.5" />
-                Voir les contrats
-              </Link>
-              <button
-                onClick={loadDashboardData}
-                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-stone-100 text-stone-700 text-xs font-semibold hover:bg-stone-200 transition"
-              >
-                <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
-                Actualiser les données
-              </button>
-            </div>
-
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-              {[
-                { label: 'Contrats actifs', value: maintenanceMetrics.active.toString(), accent: 'text-emerald-600' },
-                { label: 'Expirent < 60j', value: maintenanceMetrics.expiringSoon.toString(), accent: 'text-orange-600' },
-                { label: 'CA récurrent', value: formatCurrencyValue(maintenanceMetrics.annualRevenue), accent: 'text-stone-900' },
-                { label: 'Utilisation moyenne', value: `${maintenanceMetrics.avgUsageRate}%`, accent: 'text-purple-600' }
-              ].map((stat) => (
-                <div key={stat.label} className="p-3 rounded-xl bg-stone-50 border border-stone-100">
-                  <p className="text-xs text-stone-500">{stat.label}</p>
-                  <p className={`text-xl font-semibold ${stat.accent}`}>{stat.value}</p>
-                </div>
-              ))}
-            </div>
-
-            {maintenanceContracts.length === 0 ? (
-              <div className="text-center py-10">
-                <ShieldCheck className="h-10 w-10 text-stone-300 mx-auto mb-3" />
-                <p className="text-sm text-stone-500">Aucun contrat de maintenance enregistré</p>
-                <p className="text-xs text-stone-400 mt-1">Créez un contrat depuis la fiche client.</p>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {maintenanceContracts.map((contract) => (
-                  <div
-                    key={contract.id}
-                    className="p-4 border border-stone-100 rounded-xl hover:border-emerald-200 hover:bg-emerald-50/30 transition"
-                  >
-                    <div className="flex items-start justify-between gap-4">
-                      <div>
-                        <p className="text-sm font-semibold text-stone-900">{contract.name}</p>
-                        <p className="text-xs text-stone-500">{contract.clientName}</p>
-                      </div>
-                      <span
-                        className={`px-2.5 py-1 rounded-full text-[11px] font-semibold ${getMaintenanceStatusClasses(contract.status)}`}
-                      >
-                        {formatContractStatus(contract.status)}
-                      </span>
-                    </div>
-                    <div className="flex flex-wrap gap-2 mt-3 text-xs font-semibold">
-                      <button
-                        type="button"
-                        onClick={() => window.open(`/api/maintenance/contracts/${contract.id}/export?format=pdf`, '_blank')}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white border border-stone-200 text-stone-700 hover:border-emerald-300 hover:text-emerald-700"
-                      >
-                        <FileText className="h-3.5 w-3.5" />
-                        PDF
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          window.open(`/api/maintenance/contracts/${contract.id}/export?format=docx`, '_blank')
-                        }
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white border border-stone-200 text-stone-700 hover:border-emerald-300 hover:text-emerald-700"
-                      >
-                        <Download className="h-3.5 w-3.5" />
-                        Word
-                      </button>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4 text-xs">
-                      <div>
-                        <p className="text-stone-500">Expiration</p>
-                        <p className="text-stone-900 font-semibold">
-                          {formatDaysUntilExpiration(contract.daysUntilExpiration, contract.isExpired)}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-stone-500">Type</p>
-                        <p className="text-stone-900 font-semibold capitalize">{contract.type}</p>
-                      </div>
-                      <div>
-                        <p className="text-stone-500">Valeur</p>
-                        <p className="text-stone-900 font-semibold">{formatCurrencyValue(contract.annualPrice)}</p>
-                      </div>
-                    </div>
-                    <div className="mt-4">
-                      <div className="flex items-center justify-between text-xs text-stone-500">
-                        <span>Utilisation</span>
-                        <span className="text-stone-900 font-semibold">
-                          {getUsageRateDisplay(contract.usageRate)}%
-                        </span>
-                      </div>
-                      <div className="mt-2 h-2 bg-stone-100 rounded-full overflow-hidden">
-                        <div
-                          className={`h-2 rounded-full ${contract.isNearExpiration ? 'bg-orange-400' : 'bg-emerald-500'}`}
-                          style={{ width: `${getUsageRateDisplay(contract.usageRate)}%` }}
-                        ></div>
-                      </div>
-                      {contract.equipment && contract.equipment.length > 0 && (
-                        <div className="mt-3">
-                          <p className="text-xs text-stone-500 mb-1">Équipements</p>
-                          <div className="flex flex-wrap gap-2">
-                            {contract.equipment.slice(0, 3).map((equipment, idx) => (
-                              <span
-                                key={`${contract.id}-equip-${idx}`}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-stone-200 text-[11px] text-stone-600"
-                              >
-                                {equipment.quantity}× {equipment.type}
-                                {equipment.location ? <span className="text-stone-400">• {equipment.location}</span> : null}
-                              </span>
-                            ))}
-                            {contract.equipment.length > 3 && (
-                              <span className="px-2.5 py-1 rounded-full bg-white border border-dashed border-stone-200 text-[11px] text-stone-500">
-                                +{contract.equipment.length - 3}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      )}
-                      {(contract.responseTime || contract.supportHours) && (
-                        <div className="mt-3 grid grid-cols-2 gap-4 text-xs text-stone-500">
-                          {contract.responseTime && (
-                            <div>
-                              <p>Délai</p>
-                              <p className="text-stone-900 font-semibold">{contract.responseTime}</p>
-                            </div>
-                          )}
-                          {contract.supportHours && (
-                            <div>
-                              <p>Support</p>
-                              <p className="text-stone-900 font-semibold">{contract.supportHours}</p>
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {maintenanceTopClients.length > 0 && (
-              <div className="mt-8 border-t border-stone-100 pt-6">
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-sm font-semibold text-stone-900">Top clients maintenance</h3>
-                  <span className="text-xs text-stone-500">{maintenanceTopClients.length} comptes suivis</span>
-                </div>
-                <div className="space-y-3">
-                  {maintenanceTopClients.map((client) => (
-                    <div key={client.clientName} className="p-3 rounded-xl bg-stone-50 border border-stone-100">
-                      <div className="flex items-center justify-between">
-                        <p className="text-sm font-semibold text-stone-900">{client.clientName}</p>
-                        <p className="text-sm font-semibold text-emerald-600">
-                          {formatCurrencyValue(client.totalValue)}
-                        </p>
-                      </div>
-                      <div className="text-xs text-stone-500 mt-2 flex items-center gap-4">
-                        <span>{client.activeContracts} contrat(s) actif(s)</span>
-                        {client.expiringSoon > 0 && (
-                          <span className="inline-flex items-center gap-1 text-orange-600 font-semibold">
-                            <AlertCircle className="h-3 w-3" />
-                            {client.expiringSoon} à renouveler
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-
-          <div className="bg-gradient-to-br from-emerald-700 via-emerald-600 to-teal-600 text-white rounded-2xl p-6 shadow-lg relative overflow-hidden">
-            <div className="absolute inset-0 opacity-20 bg-[radial-gradient(circle,_rgba(255,255,255,0.4)_1px,_transparent_1px)] bg-[length:20px_20px]" />
-            <div className="relative space-y-5">
-              <div className="flex items-start justify-between">
-                <div>
-                  <p className="text-sm uppercase tracking-wide text-white/70">Renouvellements</p>
-                  <h3 className="text-2xl font-semibold">Expirations &lt; 60 jours</h3>
-                </div>
-                <span className="text-sm font-semibold text-white/80">
-                  {maintenanceMetrics.expiringSoon} à surveiller
-                </span>
-              </div>
-
-              {maintenanceExpiring.length === 0 ? (
-                <div className="text-center py-10 text-white/80">
-                  <CheckCircle2 className="h-10 w-10 mx-auto mb-3" />
-                  <p>Aucune expiration imminente.</p>
-                  <p className="text-sm text-white/70">Votre pipeline de renouvellement est sous contrôle.</p>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {maintenanceExpiring.map((contract) => (
-                    <div key={contract.id} className="bg-white/10 rounded-xl p-4 border border-white/10">
-                      <div className="flex items-start justify-between gap-3">
-                        <div>
-                          <p className="text-sm font-semibold">{contract.clientName}</p>
-                          <p className="text-xs text-white/70">{contract.name}</p>
-                        </div>
-                        <span className="text-sm font-semibold">
-                          {formatDaysUntilExpiration(contract.daysUntilExpiration, contract.isExpired)}
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between text-xs text-white/70 mt-3">
-                        <span>Type : <span className="font-semibold text-white capitalize">{contract.type}</span></span>
-                        <span>Utilisation : <span className="font-semibold text-white">{getUsageRateDisplay(contract.usageRate)}%</span></span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              <div className="pt-4 border-t border-white/10 text-sm text-white/80">
-                <p>Suivez vos renouvellements et proposez automatiquement des upgrades depuis la fiche client.</p>
-              </div>
-            </div>
-          </div>
-        </section>
-
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
+      {/* En-tête compact */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-bold text-stone-900">Corporate — vue d'ensemble</h1>
+          <p className="text-xs text-stone-500 mt-0.5">
+            Projets, clients et maintenance B2B
+            {lastUpdatedAt && ` · à jour ${lastUpdatedAt.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`}
+          </p>
         </div>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={loadDashboardData}
+            disabled={refreshing}
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-stone-600 bg-white border border-stone-200 rounded-lg hover:bg-stone-50 disabled:opacity-50 transition-colors"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+            Actualiser
+          </button>
+          <Link
+            href="/admin/devis"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-emerald-700 rounded-lg hover:bg-emerald-800 transition-colors"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Nouveau devis
+          </Link>
+        </div>
+      </div>
+
+      {/* À traiter — les actions corporate de la file transversale */}
+      {actions.length > 0 && (
+        <div className="bg-white rounded-xl border border-stone-200 divide-y divide-stone-100">
+          {actions.map(action => (
+            <Link
+              key={action.id}
+              href={action.href}
+              className="flex items-center gap-3 px-4 py-2.5 hover:bg-stone-50 transition-colors group"
+            >
+              <span className={`inline-flex items-center justify-center min-w-6 h-6 px-1.5 rounded-lg text-xs font-bold tabular-nums ${
+                action.priority === 'high' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'
+              }`}>
+                {action.count}
+              </span>
+              <span className="flex-1 text-sm text-stone-700 truncate">
+                {action.label}
+              </span>
+              <ArrowRight className="h-4 w-4 text-stone-300 group-hover:text-emerald-600 transition-colors shrink-0" />
+            </Link>
+          ))}
+        </div>
+      )}
+
+      {/* Statistiques clés — strip dense */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3">
+        <StatCard icon={FileText} label="Devis" value={quotesCount} href="/admin/devis" />
+        <StatCard icon={FolderKanban} label="Projets actifs" value={projectsTotal} href="/admin/projects" tone="emerald" />
+        <StatCard icon={Wrench} label="Techniciens dispo" value={`${techs.available}/${techs.total}`} href="/admin/technicians" />
+        <StatCard icon={Building2} label="Clients B2B" value={clientsTotal} href="/admin/clients" />
+        <StatCard
+          icon={ShieldCheck}
+          label="Contrats actifs"
+          value={contractStats.active}
+          sub={contractStats.expiringSoon > 0 ? `${contractStats.expiringSoon} à renouveler` : undefined}
+          href="/admin/maintenance"
+          tone={contractStats.expiringSoon > 0 ? 'amber' : 'stone'}
+        />
+        <StatCard icon={Wallet} label="CA maintenance / an" value={formatFcfa(contractStats.annualRevenue)} href="/admin/maintenance" tone="emerald" />
+      </div>
+
+      {/* Listes opérationnelles denses */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <SectionCard title="Projets en cours" count={projectsTotal} href="/admin/projects">
+          {projects.length === 0 ? <EmptyRow text="Aucun projet en cours" /> : (
+            <ul className="divide-y divide-stone-100">
+              {projects.map(project => (
+                <li key={project.id}>
+                  <Link href={`/admin/projects/${project.id}`} className="flex items-center gap-3 px-4 py-2.5 hover:bg-stone-50 transition-colors">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium text-stone-900 truncate">{project.name}</p>
+                      <p className="text-xs text-stone-500 truncate">{project.client}{project.serviceType ? ` · ${project.serviceType}` : ''}</p>
+                    </div>
+                    {typeof project.progress === 'number' && (
+                      <div className="flex items-center gap-2 shrink-0">
+                        <div className="w-16 h-1.5 rounded-full bg-stone-100 overflow-hidden">
+                          <div className="h-full rounded-full bg-emerald-600" style={{ width: `${Math.min(100, project.progress)}%` }} />
+                        </div>
+                        <span className="text-xs text-stone-500 tabular-nums w-8 text-right">{project.progress}%</span>
+                      </div>
+                    )}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </SectionCard>
+
+        <SectionCard title="Contrats à suivre" count={contractStats.expiringSoon} href="/admin/maintenance">
+          {contracts.length === 0 ? <EmptyRow text="Aucun contrat actif" /> : (
+            <ul className="divide-y divide-stone-100">
+              {contracts.map(contract => {
+                const exp = expirationLabel(contract.daysUntilExpiration, contract.isExpired)
+                return (
+                  <li key={contract.id}>
+                    <Link href="/admin/maintenance" className="flex items-center gap-3 px-4 py-2.5 hover:bg-stone-50 transition-colors">
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-medium text-stone-900 truncate">{contract.clientName}</p>
+                        <p className="text-xs text-stone-500 truncate">{contract.name} · {formatFcfa(contract.annualPrice)}/an</p>
+                      </div>
+                      <span className={`shrink-0 inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold tabular-nums ${exp.cls}`}>
+                        {exp.text}
+                      </span>
+                    </Link>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </SectionCard>
+
+        <SectionCard title="Clients récents" count={clientsTotal} href="/admin/clients">
+          {clients.length === 0 ? <EmptyRow text="Aucun client" /> : (
+            <ul className="divide-y divide-stone-100">
+              {clients.map(client => (
+                <li key={client.id}>
+                  <Link href="/admin/clients" className="flex items-center gap-3 px-4 py-2.5 hover:bg-stone-50 transition-colors">
+                    <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 text-xs font-bold">
+                      {(client.name || '?').slice(0, 1).toUpperCase()}
+                    </span>
+                    <span className="flex-1 text-sm font-medium text-stone-900 truncate">{client.name}</span>
+                    {client.activeContracts > 0 && (
+                      <span className="shrink-0 text-xs text-stone-500">{client.activeContracts} contrat{client.activeContracts > 1 ? 's' : ''}</span>
+                    )}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </SectionCard>
+
+        <SectionCard title="Accès rapides" href="/admin/planning">
+          <ul className="divide-y divide-stone-100">
+            {[
+              { href: '/admin/planning', icon: FolderKanban, label: 'Planning des interventions', desc: 'Affectations de l’équipe terrain' },
+              { href: '/admin/receptions', icon: FileText, label: 'Réceptions & PV', desc: 'Procès-verbaux en attente de réponse' },
+              { href: '/admin/factures', icon: Wallet, label: 'Factures', desc: 'Facturation et règlements' },
+              { href: '/admin/tresorerie', icon: AlertCircle, label: 'Trésorerie 360°', desc: 'Encaissements, dépenses, rapprochement' }
+            ].map(link => (
+              <li key={link.href}>
+                <Link href={link.href} className="flex items-center gap-3 px-4 py-2.5 hover:bg-stone-50 transition-colors group">
+                  <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-stone-100 text-stone-600 group-hover:bg-emerald-50 group-hover:text-emerald-700 transition-colors">
+                    <link.icon className="h-3.5 w-3.5" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium text-stone-900 truncate">{link.label}</p>
+                    <p className="text-xs text-stone-500 truncate">{link.desc}</p>
+                  </div>
+                  <ArrowRight className="h-4 w-4 text-stone-300 group-hover:text-emerald-600 transition-colors shrink-0" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </SectionCard>
+      </div>
+
+      {/* Satisfaction — repère discret, pas une carte large */}
+      <p className="text-xs text-stone-400 flex items-center gap-1.5 pt-1">
+        <Users2 className="h-3.5 w-3.5" />
+        Satisfaction client et rapports d'intervention : espaces dédiés dans la navigation (Corporate › Clients &amp; Équipe, Corporate › Maintenance).
+      </p>
     </div>
   )
 }

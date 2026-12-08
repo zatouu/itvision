@@ -85,3 +85,64 @@ Architecture posée :
   (probablement : déclarer `/admin` exact en accès staff élargi sans toucher au préfixe fourre-tout).
 - Les drawers de détail (produits, commandes…) — cœur de la vision verbatim — sont la phase 2.
 - « Résultats de la semaine » (pill Kairotus) : pas de source de données hebdo existante, à créer.
+
+---
+
+## Analyse de consolidation — ce qui fait le même travail dans des sections lointaines (08/12)
+
+Inventaire des 63 pages `/admin/*` après phase 1. Deux découvertes structurantes :
+
+1. **Un système d'onglets existe déjà** (`src/components/admin/AdminTabs.tsx`) mais il est
+   embryonnaire : 4 contextes plats, seulement 5 pages l'utilisent, et il n'est pas aligné
+   avec les groupes du tiroir. C'est le bon pattern — il faut le généraliser, pas en inventer un autre.
+2. **La plupart des pages sont des coquilles minces** (8 à 45 lignes) autour d'un composant
+   autonome (`TreasuryDashboard`, `ExpenseManager`, `InvoiceGenerator`…) — les fusionner en
+   onglets d'une même page est peu coûteux : les composants n'ont pas besoin d'être réécrits.
+
+### Doublons déjà supprimés (08/12, commit refonte vue d'ensemble)
+
+- « Grilles fournisseurs » (`/admin/fournisseurs`) était en double dans Marketplace › Produits
+  et Marketplace › Sourcing & Import — conservé dans **Sourcing & Import** (chaîne d'import).
+- « Paiements » (`/admin/paiements` = **configuration** des moyens de paiement) était rangé dans
+  Corporate › Finance — déplacé uniquement dans **Système** (c'est un réglage, pas un flux financier).
+
+### Fusions proposées — à valider avant restructuration
+
+**A. Finance corporate : 7 pages → 1 page « Finance » à onglets.**
+Coquilles minces autour de composants autonomes, même réalité (la caisse et la facturation) :
+Trésorerie 360° (39 l.), Rapprochement, Dépenses (39 l.), Comptabilité (43 l.) = onglet « Trésorerie » ;
+Devis (22 l.) + Factures (8 l.) = onglet « Facturation ». `AdminTabs` reliait déjà Devis/Projets.
+Conservation des URLs (`/admin/devis` etc. rendent l'onglet correspondant) pour les liens profonds.
+
+**B. Xeuy Bi : 7 pages plateforme → console à 3-4 onglets.**
+`wallets` (150 l.) + `transactions` (198 l.) + `remboursements` (209 l.) sont la même réalité
+(points des utilisateurs) ; `kyc` (310 l.) est la file de validation prestataires ; `config` (696 l.)
+et `visibility` (455 l.) sont les réglages ; `analytics` (278 l.) la mesure.
+→ onglets **Points / Prestataires / Réglages / Analytics** au lieu de 7 entrées de menu.
+
+**C. Marketplace après-vente : 4 pages → 1 page à onglets.**
+`retours` (259 l.), `remboursements` (209 l.), `garanties` (747 l.), `avis` (146 l.) =
+le cycle après-vente commande. Aujourd'hui éparpillé entre « Boutiques & Vendeurs » et la racine.
+De même `shops` + `comptes-pro` + `ambassadeurs` = le cycle vendeur → onglets « Boutiques ».
+
+**D. Dashboards analytiques éclatés — à converger, plus spéculatif.**
+`/admin/analytics` (34 l., shell), `/admin/marketplace` (dashboard DDM), `/admin/marketplace/tunnel`
+(185 l.), `/admin/platform/analytics` — plusieurs pages mesurent des entités proches.
+Proposition : un modèle « Analytics » par espace, alimenté par une source commune,
+plutôt que 4 pages aux périmètres flous. À étudier avec les données réelles avant de toucher.
+
+**E. Chaîne sourcing — déjà groupée, mérite des sous-onglets.**
+Trouvez-moi / sourcing auto → achats Chine + grilles → réconciliation 1688 → garantie prix :
+c'est UNE chaîne de valeur (trouver, acheter, vérifier, payer le juste prix). Le groupe
+« Sourcing & Import » est cohérent ; `/admin/sourcing` (pilotage) est sa tour de contrôle —
+le relier visuellement (onglet ou carte) plutôt que le laisser isolé dans Pilotage.
+
+### Refonte de la vue d'ensemble corporate (08/12 — fait)
+
+`/admin/corporate` réécrite (862 → ~420 lignes) : strip « À traiter » alimenté par
+`/api/admin/action-queue` filtré corporate, 6 stats compactes cliquables, listes opérationnelles
+denses (projets avec progression, contrats triés par échéance avec badges J-x, clients récents,
+accès rapides). Supprimé : les 3 cartes graphiques larges (revenus/conversion/utilisation —
+peu informatives, données dérivées), les exports PDF/DOCX par contrat et le détail des
+équipements (le détail vit dans `/admin/maintenance`). Couleurs de base IT Vision
+(émeraude + stone), pas de nouvelle palette.

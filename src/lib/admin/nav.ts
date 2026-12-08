@@ -212,8 +212,9 @@ export const ADMIN_ESPACES: AdminEspace[] = [
           { id: 'devis', label: 'Devis', icon: FileText, href: '/admin/devis' },
           { id: 'factures', label: 'Factures', icon: Receipt, href: '/admin/factures' },
           { id: 'depenses', label: 'Dépenses', icon: TrendingDown, href: '/admin/depenses' },
-          { id: 'comptabilite', label: 'Comptabilité', icon: Calculator, href: '/admin/comptabilite' },
-          { id: 'paiements-finance', label: 'Paiements', icon: Banknote, href: '/admin/paiements' }
+          { id: 'comptabilite', label: 'Comptabilité', icon: Calculator, href: '/admin/comptabilite' }
+          // NB : /admin/paiements est la CONFIGURATION des moyens de paiement → espace Système,
+          // pas une page de flux financier corporate (doublon supprimé le 08/12).
         ]
       },
       {
@@ -269,8 +270,9 @@ export const ADMIN_ESPACES: AdminEspace[] = [
         children: [
           { id: 'produits-liste', label: 'Liste produits', icon: ListChecks, href: '/admin/produits' },
           { id: 'produits-prix', label: 'Gestion des prix', icon: Tags, href: '/admin/prices' },
-          { id: 'produits-b2b-pricing', label: 'Pricing B2B en masse', icon: Tags, href: '/admin/produits/b2b-pricing' },
-          { id: 'produits-fournisseurs', label: 'Grilles fournisseurs', icon: Factory, href: '/admin/fournisseurs' }
+          { id: 'produits-b2b-pricing', label: 'Pricing B2B en masse', icon: Tags, href: '/admin/produits/b2b-pricing' }
+          // NB : « Grilles fournisseurs » vit dans Sourcing & Import (c'est la chaîne
+          // d'import, pas la gestion du catalogue) — doublon supprimé le 08/12.
         ]
       },
       { id: 'commandes', label: 'Commandes', icon: ShoppingCart, href: '/admin/commandes' },
