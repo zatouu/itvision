@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Wallet, Search, ArrowUpDown, ChevronLeft, ChevronRight } from 'lucide-react'
+import AdminTabs from "@/components/admin/AdminTabs"
 
 type WalletItem = {
   _id: string
@@ -55,6 +56,7 @@ export default function PlatformWalletsPage() {
 
   return (
     <div className="p-6 max-w-7xl mx-auto">
+      <AdminTabs context="xeuy" />
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold text-stone-900">Wallets</h1>

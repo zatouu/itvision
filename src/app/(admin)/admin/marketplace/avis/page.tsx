@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { BadgeCheck, Loader2, MessageSquareText, RotateCw, Star } from 'lucide-react'
+import AdminTabs from "@/components/admin/AdminTabs"
 
 type Review = {
   id: string
@@ -70,6 +71,7 @@ export default function AdminReviewsPage() {
 
   return (
     <div className="space-y-6 p-4 md:p-6">
+      <AdminTabs context="apresvente" />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-bold text-stone-900"><MessageSquareText className="h-6 w-6 text-emerald-600" /> Avis produits</h1>

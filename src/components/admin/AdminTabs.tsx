@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react'
 type Tab = { label: string; href: string }
 
 type Props = {
-  context: 'services' | 'devis' | 'team' | 'admin' | 'finance'
+  context: 'services' | 'devis' | 'team' | 'admin' | 'finance' | 'xeuy' | 'apresvente' | 'vendeurs'
 }
 
 const tabsByContext: Record<Props['context'], Tab[]> = {
@@ -22,6 +22,33 @@ const tabsByContext: Record<Props['context'], Tab[]> = {
     { label: 'Factures', href: '/admin/factures' },
     { label: 'Dépenses', href: '/admin/depenses' },
     { label: 'Comptabilité', href: '/admin/comptabilite' }
+  ],
+  // Console Xeuy Bi (chantier consolidation 08/12) : 7 pages plateforme
+  // éclatées en entrées de menu — même réalité d'exploitation de l'app.
+  // Ordre métier : mesure, flux de points, validations, réglages.
+  xeuy: [
+    { label: 'Analytics', href: '/admin/platform/analytics' },
+    { label: 'Wallets', href: '/admin/platform/wallets' },
+    { label: 'Transactions', href: '/admin/platform/transactions' },
+    { label: 'Remboursements', href: '/admin/platform/remboursements' },
+    { label: 'KYC', href: '/admin/platform/kyc' },
+    { label: 'Visibilité', href: '/admin/platform/visibility' },
+    { label: 'Configuration', href: '/admin/platform/config' }
+  ],
+  // Après-vente marketplace (consolidation 08/12) : le cycle post-commande.
+  // NB : garanties garde son thème sombre — pas de barre insérée dans sa page
+  // tant qu'elle n'est pas harmonisée, mais l'onglet y mène.
+  apresvente: [
+    { label: 'Retours & litiges', href: '/admin/marketplace/retours' },
+    { label: 'Remboursements', href: '/admin/marketplace/remboursements' },
+    { label: 'Garanties', href: '/admin/garanties' },
+    { label: 'Avis produits', href: '/admin/marketplace/avis' }
+  ],
+  // Cycle vendeur : validation, comptes et animation du réseau.
+  vendeurs: [
+    { label: 'Boutiques & retraits', href: '/admin/marketplace/shops' },
+    { label: 'Comptes Pro', href: '/admin/marketplace/comptes-pro' },
+    { label: 'Ambassadeurs', href: '/admin/marketplace/ambassadeurs' }
   ],
   services: [
     { label: 'Produits', href: '/admin/produits' },
@@ -62,7 +89,7 @@ export default function AdminTabs({ context }: Props) {
 
   return (
     <div className="border-b border-stone-200 mb-6">
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 overflow-x-auto">
         {tabs.map((tab, index) => {
           const [tabPath, tabQuery = ''] = tab.href.split('?')
           let active = pathname === tabPath || pathname.startsWith(tabPath)
@@ -77,7 +104,7 @@ export default function AdminTabs({ context }: Props) {
             <Link
               key={`${tab.href}-${tab.label}-${index}`}
               href={tab.href}
-              className={`px-3 py-2 rounded-t-lg text-sm font-medium border-b-2 -mb-px ${
+              className={`px-3 py-2 rounded-t-lg text-sm font-medium border-b-2 -mb-px shrink-0 whitespace-nowrap ${
                 active ? 'border-emerald-600 text-emerald-700' : 'border-transparent text-stone-600 hover:text-stone-900'
               }`}
             >

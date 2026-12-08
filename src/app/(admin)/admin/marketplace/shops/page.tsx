@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import Breadcrumb from '@/components/Breadcrumb'
 import { Store, Loader2, CheckCircle, XCircle, Plus, Wallet, AlertCircle } from 'lucide-react'
+import AdminTabs from "@/components/admin/AdminTabs"
 
 interface Payout {
   id: string
@@ -134,6 +135,7 @@ export default function AdminShopsPage() {
 
   return (
     <div className="pt-2 pb-6">
+      <AdminTabs context="vendeurs" />
       <Breadcrumb backHref="/admin/marketplace" backLabel="Retour marketplace" />
 
       <div className="max-w-6xl mx-auto px-4 mt-4">

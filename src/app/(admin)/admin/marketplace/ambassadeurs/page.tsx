@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { Gift, Loader2, RotateCw } from 'lucide-react'
+import AdminTabs from "@/components/admin/AdminTabs"
 
 type Row = {
   ambassadorUserId: string
@@ -70,6 +71,7 @@ export default function AdminAmbassadorsPage() {
 
   return (
     <div className="space-y-6 p-4 md:p-6">
+      <AdminTabs context="vendeurs" />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-bold text-stone-900"><Gift className="h-6 w-6 text-emerald-600" /> Ambassadeurs DDM+</h1>

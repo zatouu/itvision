@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Save, RotateCcw, Eye, Radio, Users, ShieldCheck, Sliders } from 'lucide-react'
 import NumInput from '@/components/ui/NumInput'
+import AdminTabs from "@/components/admin/AdminTabs"
 
 type EscalationStage = {
   stage: number
@@ -163,6 +164,7 @@ export default function VisibilityConfigPage() {
 
   return (
     <div className="p-6 max-w-5xl mx-auto">
+      <AdminTabs context="xeuy" />
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
           <div className="p-2 bg-blue-100 rounded-lg">
