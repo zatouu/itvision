@@ -7,10 +7,22 @@ import { useEffect, useState } from 'react'
 type Tab = { label: string; href: string }
 
 type Props = {
-  context: 'services' | 'devis' | 'team' | 'admin'
+  context: 'services' | 'devis' | 'team' | 'admin' | 'finance'
 }
 
 const tabsByContext: Record<Props['context'], Tab[]> = {
+  // Fusion finance (chantier consolidation 08/12) : les 5 pages coquilles
+  // montent chacune un composant autonome de la même réalité caisse/facturation —
+  // elles se comportent désormais comme les onglets d'une même page Finance,
+  // sans changer d'URL (liens profonds préservés). Rapprochement bancaire reste
+  // une sous-page de Trésorerie, volontairement hors onglets.
+  finance: [
+    { label: 'Trésorerie 360°', href: '/admin/tresorerie' },
+    { label: 'Devis', href: '/admin/devis' },
+    { label: 'Factures', href: '/admin/factures' },
+    { label: 'Dépenses', href: '/admin/depenses' },
+    { label: 'Comptabilité', href: '/admin/comptabilite' }
+  ],
   services: [
     { label: 'Produits', href: '/admin/produits' },
     { label: 'Prix', href: '/admin/prices' },

@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers'
 import { verifyAuthToken } from '@/lib/jwt'
-import Breadcrumb from '@/components/Breadcrumb'
+import AdminTabs from '@/components/admin/AdminTabs'
 import ExpenseManager from '@/components/admin/ExpenseManager'
 
 export const dynamic = 'force-dynamic'
@@ -30,8 +30,8 @@ export default async function AdminDepensesPage() {
 
   return (
     <div className="min-h-screen bg-stone-50">
-      <div className="pt-16">
-        <Breadcrumb backHref="/admin" backLabel="Retour au dashboard" />
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+        <AdminTabs context="finance" />
       </div>
       <ExpenseManager />
     </div>
