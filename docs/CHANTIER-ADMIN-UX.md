@@ -156,4 +156,20 @@ conteneur seul, formulaire interne inchangé : panneau coulissant depuis la droi
 deep-link `?produit=<id>` synchronisé dans l'URL (ouverture, fermeture, sauvegarde) —
 l'ouverture au chargement couvre les produits de la première page chargée (50) ;
 un endpoint de lecture unitaire sera nécessaire pour les liens profonds paginés.
-Reste à faire : commandes, achats-chine, clients — en réutilisant `.adm-drawer-panel`.
+État des lieux après inspection des autres pages (08/12) :
+
+- **commandes** : disposait DÉJÀ d'un tiroir droit (motion x:100 %, max-w ajustable) — rien à faire.
+- **garanties** : modale centrée → tiroir droit (son thème sombre GlassCard est conservé,
+  pleine hauteur — le tiroir respecte le langage visuel de la page).
+- **marketplace/retours** : modale de traitement → tiroir droit (`.adm-drawer-panel`).
+- **achats-groupes** : modale détail groupe → tiroir droit 58 vw.
+- **NON transformés** (« sauf quand non applicable ») : campaigns, prospects, services/disputes —
+  petits formulaires ou dialogues d'action (max-w-lg), pas des fiches de détail.
+- Composant partagé `src/components/admin/Drawer.tsx` créé pour les futurs cas (thème clair,
+  Échap/clic overlay/scroll-lock, spring, largeur paramétrable).
+- **achats-chine** n'a pas de vue détail du tout (actions inline) — drawer à concevoir,
+  transformation non mécanique, à faire quand le besoin métier le demande.
+- Vérifié en réel : drawer produit ouvert sans crash (le fix Tiptap était indispensable),
+  pleine hauteur et plein écran en largeur mobile, autosauvegarde du brouillon intacte.
+- Astuce environnement : `WATCHPACK_POLLING=true` relance le hot-reload à travers le montage
+  9p Windows/WSL (les éditions Windows ne déclenchent pas inotify sinon).

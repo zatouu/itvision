@@ -157,8 +157,11 @@ export default function AdminReturnsPage() {
       </div>
 
       {selected && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl max-w-lg w-full p-6 max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-black/50" onClick={() => setSelected(null)}>
+          <div
+            className="adm-drawer-panel absolute inset-y-0 right-0 h-full w-full sm:w-[min(56vw,36rem)] bg-white p-6 overflow-y-auto sm:rounded-l-2xl shadow-2xl"
+            onClick={e => e.stopPropagation()}
+          >
             <h2 className="text-lg font-bold mb-4">Traiter le retour {selected.orderReference}</h2>
             <div className="space-y-3 mb-4">
               <p className="text-sm"><span className="font-medium">Client:</span> {selected.clientName}</p>
