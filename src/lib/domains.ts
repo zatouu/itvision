@@ -88,6 +88,7 @@ export const PAGE_RULES: RouteRule[] = [
   { prefix: '/admin/factures', domain: 'admin', access: { staffRoles: ['ADMIN', 'SUPER_ADMIN', 'ACCOUNTANT'] } },
   { prefix: '/admin/documents', domain: 'admin', access: { staffRoles: ['ADMIN', 'SUPER_ADMIN', 'ACCOUNTANT'] }, note: 'Bibliothèque documentaire : pièces des projets, devis et factures' },
   { prefix: '/admin/receptions', domain: 'admin', access: { staffRoles: ['ADMIN', 'SUPER_ADMIN'] }, note: 'PV de réception chantiers corporate : réponse aux réserves, levée, publication portail' },
+  { prefix: '/admin/doe', domain: 'admin', access: { staffRoles: ['ADMIN', 'SUPER_ADMIN'] }, note: 'Dossiers d’exécution (DOE) : inventaire, implantation, câblage, accès — remise client contre accusé, PDF' },
   { prefix: '/admin/depenses', domain: 'admin', access: { staffRoles: ['ADMIN', 'SUPER_ADMIN', 'ACCOUNTANT'] } },
   { prefix: '/admin/paiements', domain: 'admin', access: { staffRoles: ['ADMIN', 'SUPER_ADMIN', 'ACCOUNTANT'] } },
   { prefix: '/admin/platform/remboursements', domain: 'admin', access: { staffRoles: ['ADMIN', 'SUPER_ADMIN', 'ACCOUNTANT'] }, note: 'Xeuy : remboursements clients et retraits prestataires' },
@@ -228,6 +229,7 @@ export const API_RULES: RouteRule[] = [
 
   // ── Back-office transversal ──
   { prefix: '/api/admin/campaigns/templates', domain: 'admin', access: 'public', note: 'Templates de campagne statiques (aucune donnée) — lus par la console admin' },
+  { prefix: '/api/admin/execution-dossiers', domain: 'admin', access: { staffRoles: ['ADMIN', 'SUPER_ADMIN'] }, note: 'Dossiers d’exécution corporate (données sensibles, jamais exposées au portail client)' },
   { prefix: '/api/admin', domain: 'admin', access: { staffRoles: ['ADMIN', 'SUPER_ADMIN', 'PRODUCT_MANAGER', 'ACCOUNTANT'] } },
 
   // ── Partagé / socle ──
@@ -271,6 +273,7 @@ export const MODEL_DOMAINS: Record<string, Domain> = {
   MaintenanceActivity: 'corporate',
   MaintenanceReport: 'corporate',
   AcceptanceReport: 'corporate',
+  ExecutionDossier: 'corporate',
   MaintenanceBid: 'corporate',
   Intervention: 'corporate',
   Project: 'corporate',

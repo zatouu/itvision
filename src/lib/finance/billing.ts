@@ -4,6 +4,7 @@ import AdminQuote from '@/lib/models/AdminQuote'
 import AdminInvoice from '@/lib/models/AdminInvoice'
 import CreditNote from '@/lib/models/CreditNote'
 import AcceptanceReport from '@/lib/models/AcceptanceReport'
+import ExecutionDossier from '@/lib/models/ExecutionDossier'
 import Project from '@/lib/models/Project'
 import { updateProjectFields } from '@/lib/projects/persistence'
 import { normalizeProjectStatus } from '@/lib/projects/workflow'
@@ -39,6 +40,11 @@ async function nextNumber(model: Model<any>, prefix: string, pad: number): Promi
 
 export function nextQuoteNumero(date = new Date()) {
   return nextNumber(AdminQuote, `DEV-${date.getFullYear()}-`, 4)
+}
+
+/** Prochain numéro de dossier d'exécution DOE-YYYY-NNNN (compteur atomique). */
+export function nextDoeNumero(date = new Date()) {
+  return nextNumber(ExecutionDossier, `DOE-${date.getFullYear()}-`, 4)
 }
 
 /** Prochain numéro de PV de réception PVR-YYYY-NNNN (compteur atomique). */

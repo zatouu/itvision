@@ -17,6 +17,7 @@ import {
   BookOpen,
   FileText,
   FileCheck2,
+  FileArchive,
   Users,
   Building2,
   Package,
@@ -189,6 +190,7 @@ export const ADMIN_ESPACES: AdminEspace[] = [
       { id: 'espace-corporate', label: 'Vue d’ensemble', icon: LayoutDashboard, href: '/admin/corporate' },
       { id: 'projets', label: 'Projets', icon: FolderKanban, href: '/admin/projects' },
       { id: 'receptions', label: 'Réceptions', icon: FileCheck2, href: '/admin/receptions' },
+      { id: 'execution-doe', label: 'Exécution (DOE)', icon: FileArchive, href: '/admin/doe' },
       { id: 'documents', label: 'Documents', icon: FileText, href: '/admin/documents' },
       { id: 'planning', label: 'Planning', icon: Calendar, href: '/admin/planning' },
       {
