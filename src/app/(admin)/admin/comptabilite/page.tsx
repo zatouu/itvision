@@ -1,4 +1,4 @@
-import Breadcrumb from '@/components/Breadcrumb'
+import AdminTabs from '@/components/admin/AdminTabs'
 import AccountingDashboard from '@/components/AccountingDashboard'
 import AccountingExport from '@/components/admin/AccountingExport'
 import { cookies } from 'next/headers'
@@ -29,10 +29,9 @@ export default async function AdminComptabilitePage() {
 
   return (
     <div>
-      <Breadcrumb 
-        backHref="/admin" 
-        backLabel="Retour au dashboard"
-      />
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+        <AdminTabs context="finance" />
+      </div>
       <div className="mt-4 space-y-6">
         <AccountingExport />
         <AccountingDashboard />

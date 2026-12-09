@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { RotateCw, Undo2, Users, PackageX, CheckCircle2, Loader2 } from 'lucide-react'
 import NumInput from '@/components/ui/NumInput'
+import AdminTabs from "@/components/admin/AdminTabs"
 
 type OrderRefund = { orderId: string; clientName: string; clientPhone: string; refundAmount?: number; total: number; paymentMethod?: string; transactionId?: string; status: string; updatedAt: string }
 type GroupRefund = { groupId: string; productName?: string; participantId: string; name: string; phone: string; amount: number; paymentMethod?: string; transactionId?: string; overpaid?: boolean }
@@ -97,6 +98,7 @@ export default function AdminMarketRefundsPage() {
 
   return (
     <div className="min-h-screen bg-stone-50 p-4 lg:p-8">
+      <AdminTabs context="apresvente" />
       <div className="mx-auto max-w-5xl space-y-5">
         <div className="flex items-start justify-between gap-3">
           <div>

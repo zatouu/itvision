@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Shield, Check, X, Search, Eye } from 'lucide-react'
 import SlideOver from '@/components/ui/SlideOver'
+import AdminTabs from "@/components/admin/AdminTabs"
 
 type KycItem = {
   _id: string
@@ -108,6 +109,7 @@ export default function PlatformKycPage() {
 
   return (
     <div className="p-6 max-w-7xl mx-auto">
+      <AdminTabs context="xeuy" />
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold text-stone-900 flex items-center gap-2">

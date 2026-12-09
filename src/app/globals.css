@@ -562,12 +562,12 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: linear-gradient(to bottom, var(--primary-emerald), var(--primary-purple));
+  background: var(--primary-emerald);
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(to bottom, #059669, #7C3AED);
+  background: #059669;
 }
 
 /* Amélioration des boutons et espacement */
@@ -883,4 +883,13 @@ textarea:focus-visible {
 /* Tiroir de navigation — panneau sombre pin, entrées lisibles */
 .adm-drawer-item {
   transition: background-color 0.15s var(--adm-ease-out), color 0.15s var(--adm-ease-out);
+}
+
+/* Tiroir de détail — entrée par la droite (vision propriétaire 04/12) */
+@keyframes adm-slide-in-right {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+.adm-drawer-panel {
+  animation: adm-slide-in-right 0.32s var(--adm-ease-spring);
 }

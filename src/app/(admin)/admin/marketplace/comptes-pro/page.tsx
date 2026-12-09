@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import Link from 'next/link'
 import { Shield, CheckCircle, XCircle, ArrowUpCircle, Loader2 } from 'lucide-react'
+import AdminTabs from "@/components/admin/AdminTabs"
 
 interface MarketplaceUser {
   _id: string
@@ -146,6 +147,7 @@ export default function ComptesProPage() {
 
   return (
     <div className="p-6 max-w-6xl mx-auto">
+      <AdminTabs context="vendeurs" />
       <div className="flex items-center justify-between mb-8">
         <div>
           <h1 className="text-2xl font-bold text-stone-900">Comptes Marketplace Pro</h1>

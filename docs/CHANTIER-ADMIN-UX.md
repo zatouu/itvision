@@ -146,3 +146,80 @@ accès rapides). Supprimé : les 3 cartes graphiques larges (revenus/conversion/
 peu informatives, données dérivées), les exports PDF/DOCX par contrat et le détail des
 équipements (le détail vit dans `/admin/maintenance`). Couleurs de base IT Vision
 (émeraude + stone), pas de nouvelle palette.
+
+## Phase 2 — drawers de détail (déc. 2026, en cours)
+
+**Premier drawer posé : l'éditeur produit** (`AdminProductManager`). L'édition se faisait
+déjà dans une modale overlay complète (formulaire multi-onglets) — transformation du
+conteneur seul, formulaire interne inchangé : panneau coulissant depuis la droite
+(58 vw max 62 rem desktop, plein écran mobile), entrée spring, clic dehors/Échap ferment,
+deep-link `?produit=<id>` synchronisé dans l'URL (ouverture, fermeture, sauvegarde) —
+l'ouverture au chargement couvre les produits de la première page chargée (50) ;
+un endpoint de lecture unitaire sera nécessaire pour les liens profonds paginés.
+État des lieux après inspection des autres pages (08/12) :
+
+- **commandes** : disposait DÉJÀ d'un tiroir droit (motion x:100 %, max-w ajustable) — rien à faire.
+- **garanties** : modale centrée → tiroir droit (son thème sombre GlassCard est conservé,
+  pleine hauteur — le tiroir respecte le langage visuel de la page).
+- **marketplace/retours** : modale de traitement → tiroir droit (`.adm-drawer-panel`).
+- **achats-groupes** : modale détail groupe → tiroir droit 58 vw.
+- **NON transformés** (« sauf quand non applicable ») : campaigns, prospects, services/disputes —
+  petits formulaires ou dialogues d'action (max-w-lg), pas des fiches de détail.
+- Composant partagé `src/components/admin/Drawer.tsx` créé pour les futurs cas (thème clair,
+  Échap/clic overlay/scroll-lock, spring, largeur paramétrable).
+- **achats-chine** n'a pas de vue détail du tout (actions inline) — drawer à concevoir,
+  transformation non mécanique, à faire quand le besoin métier le demande.
+- Vérifié en réel : drawer produit ouvert sans crash (le fix Tiptap était indispensable),
+  pleine hauteur et plein écran en largeur mobile, autosauvegarde du brouillon intacte.
+- Astuce environnement : `WATCHPACK_POLLING=true` relance le hot-reload à travers le montage
+  9p Windows/WSL (les éditions Windows ne déclenchent pas inotify sinon).
+
+### Fusion finance posée (08/12 — pilote du pattern)
+
+Première consolidation effective : les 5 pages finance (trésorerie, devis, factures,
+dépenses, comptabilité) portent désormais la barre d'onglets `AdminTabs context="finance"`
+— elles se comportent comme les onglets d'une même page Finance sans changer d'URL.
+Rapprochement bancaire reste sous-page de trésorerie. Nettoyé au passage : les `pt-16`
+de compensation de l'ancien header fixe et les Breadcrumb redondants avec le shell.
+**Si le pattern est validé par le propriétaire**, généraliser : console Xeuy (7 pages
+plateforme), après-vente marketplace (retours/remboursements/garanties/avis),
+cycle vendeur (shops/comptes-pro/ambassadeurs).
+
+### Généralisation des fusions (08/12 — validé par le propriétaire)
+
+Pattern finance validé (« oui poursuis ») → appliqué à :
+- **console Xeuy Bi** : 7 pages plateforme en onglets (analytics → réglages) ;
+- **après-vente marketplace** : retours, remboursements, garanties, avis —
+  garanties garde son thème sombre (barre non insérée tant que non harmonisé,
+  l'onglet y mène quand même) ;
+- **cycle vendeur** : boutiques & retraits, comptes pro, ambassadeurs.
+Barre d'onglets responsive (défilement horizontal mobile). URLs inchangées.
+Reste : landings marketplace/xeuy façon corporate, harmonisation du thème
+sombre de garanties, convergence des dashboards analytiques (point D, spéculatif).
+
+### Landings xeuy et marketplace (08/12)
+
+- `/admin/platform` : vue d'ensemble dense Xeuy Bi (stats wallets/KYC/
+  remboursements/retraits + accès rapides), premier onglet de la console,
+  landing de l'espace. `AdminTabs` passe au « plus long préfixe gagne » —
+  un onglet racine ne masque plus ses frères.
+- `EspaceActionStrip` : le « À traiter » de la file transversale filtré par
+  espace, extrait de corporate et réutilisé sur les deux landings.
+- `/admin/marketplace` : strip injecté, breadcrumb hérité retiré. Dette
+  connue : `AdminMarketplaceManager` (843 l.) mélange maintenance, stock,
+  retours et chat commandes — ce n'est pas le pilotage du marketplace DDM
+  produits/commandes ; son re-mappage est une décision produit à prendre.
+- Scrollbar globale : dégradé émeraude→violet remplacé par le vert simple.
+
+### Démantèlement marketplace (08/12 — option 2 validée)
+
+`AdminMarketplaceManager` n'était pas le pilotage DDM : c'était le centre
+opérationnel des **missions de maintenance corporate** (enchères techniciens,
+`/api/maintenance/activities`) mal nommé et mal placé. Démantelé :
+- renommé `AdminMissionCenter` et relocalisé dans `/admin/maintenance/missions`
+  (entrée « Missions & enchères » dans Corporate › Maintenance) — aucune
+  fonctionnalité perdue, le contenu retrouve son domaine ;
+- `/admin/marketplace` reconstruite en vraie vue d'ensemble DDM dense :
+  commandes du jour, commandes à traiter, boutiques en attente, retours
+  demandés + strip « À traiter » + accès rapides par cycle (après-vente,
+  vendeurs, catalogue, tunnel).

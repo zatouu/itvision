@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Users, Wrench, UserCheck, TrendingUp, Wallet, CreditCard, Activity, ArrowUpRight, ArrowDownRight } from 'lucide-react'
+import AdminTabs from "@/components/admin/AdminTabs"
 
 type AnalyticsData = {
   users: {
@@ -125,6 +126,7 @@ export default function PlatformAnalyticsPage() {
 
   return (
     <div className="p-6 max-w-7xl mx-auto">
+      <AdminTabs context="xeuy" />
       <div className="flex items-center justify-between mb-8">
         <div>
           <h1 className="text-2xl font-bold text-stone-900">Analytics Plateforme</h1>

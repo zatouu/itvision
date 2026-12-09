@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Save, RotateCcw, Shield, Coins, ToggleLeft, AlertTriangle, Sparkles, ShoppingBag, MessageCircle } from 'lucide-react'
 import { WHATSAPP_RELAY_EVENTS } from '@/lib/whatsapp-relay-events'
 import NumInput from '@/components/ui/NumInput'
+import AdminTabs from "@/components/admin/AdminTabs"
 
 type AiFeatureMode = 'free' | 'quota' | 'eligible' | 'points'
 
@@ -184,6 +185,7 @@ export default function PlatformConfigPage() {
 
   return (
     <div className="p-6 max-w-5xl mx-auto">
+      <AdminTabs context="xeuy" />
       <div className="mb-8">
         <h1 className="text-2xl font-bold text-stone-900">Configuration Plateforme</h1>
         <p className="text-sm text-stone-500 mt-1">

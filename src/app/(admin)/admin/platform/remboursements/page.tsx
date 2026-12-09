@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { RotateCw, Undo2, ArrowUpRight, CheckCircle2, XCircle, Loader2 } from 'lucide-react'
+import AdminTabs from "@/components/admin/AdminTabs"
 
 type Refund = {
   _id: string
@@ -102,6 +103,7 @@ export default function AdminXeuyTreasuryPage() {
   return (
     <div className="min-h-screen bg-stone-50 p-4 lg:p-8">
       <div className="mx-auto max-w-5xl space-y-5">
+      <AdminTabs context="xeuy" />
         <div className="flex items-start justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold text-stone-900">Xeuy Bi · Remboursements et retraits</h1>

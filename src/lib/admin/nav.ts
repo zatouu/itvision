@@ -223,6 +223,7 @@ export const ADMIN_ESPACES: AdminEspace[] = [
         icon: Wrench,
         children: [
           { id: 'maintenance-contrats', label: 'Contrats', icon: Wrench, href: '/admin/maintenance' },
+          { id: 'maintenance-missions', label: 'Missions & enchères', icon: Wrench, href: '/admin/maintenance/missions' },
           { id: 'maintenance-rapports', label: 'Rapports d\'intervention', icon: ClipboardCheck, href: '/admin/rapports' }
         ]
       },
@@ -246,7 +247,7 @@ export const ADMIN_ESPACES: AdminEspace[] = [
     hue: 'purple',
     landingHref: '/admin/marketplace',
     items: [
-      { id: 'marketplace-dashboard', label: 'Dashboard Marketplace', icon: Briefcase, href: '/admin/marketplace' },
+      { id: 'marketplace-dashboard', label: 'Vue d’ensemble', icon: Briefcase, href: '/admin/marketplace' },
       { id: 'marketplace-tunnel', label: 'Tunnel & apporteurs', icon: BarChart3, href: '/admin/marketplace/tunnel' },
       {
         id: 'vendeurs-boutiques',
@@ -307,7 +308,7 @@ export const ADMIN_ESPACES: AdminEspace[] = [
     promise: 'L’app de services, en main.',
     icon: Globe,
     hue: 'emerald',
-    landingHref: '/admin/platform/analytics',
+    landingHref: '/admin/platform',
     items: [
       {
         id: 'plateforme',
