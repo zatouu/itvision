@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
 import { AnimatePresence, motion } from 'framer-motion'
-import { X, ChevronDown, ChevronRight, Search } from 'lucide-react'
+import { X, ChevronDown, ChevronRight, Search, Pin, PinOff } from 'lucide-react'
 import {
   ADMIN_ESPACES,
   filterEspacesByRole,
@@ -18,7 +18,13 @@ import {
  * « on ne doit plus avoir de barres latérales qui ouvrent les options »).
  * Panneau pin sombre, espaces groupés par domaine, filtre instantané.
  */
-export default function NavDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
+export default function NavDrawer({ open, onClose, pinned = false, onTogglePin }: {
+  open: boolean
+  onClose: () => void
+  /** Épinglé sur desktop : panneau fixe, pas d'overlay ni de fermeture. */
+  pinned?: boolean
+  onTogglePin?: () => void
+}) {
   const pathname = usePathname()
   const [role, setRole] = useState<string | null>(null)
   const [filter, setFilter] = useState('')
@@ -149,8 +155,9 @@ export default function NavDrawer({ open, onClose }: { open: boolean; onClose: (
 
   return (
     <AnimatePresence>
-      {open && (
+      {(open || pinned) && (
         <>
+          {!pinned && (
           <motion.div
             className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px]"
             initial={{ opacity: 0 }}
@@ -160,6 +167,7 @@ export default function NavDrawer({ open, onClose }: { open: boolean; onClose: (
             onClick={onClose}
             aria-hidden="true"
           />
+          )}
           <motion.aside
             className="fixed inset-y-0 left-0 z-50 flex w-full max-w-[22rem] flex-col shadow-2xl"
             style={{
@@ -170,7 +178,7 @@ export default function NavDrawer({ open, onClose }: { open: boolean; onClose: (
               WebkitBackdropFilter: 'blur(24px) saturate(1.5)',
               borderRight: '1px solid rgba(255, 255, 255, 0.14)'
             }}
-            initial={{ x: '-100%' }}
+            initial={pinned ? false : { x: '-100%' }}
             animate={{ x: 0 }}
             exit={{ x: '-100%' }}
             transition={{ type: 'spring', damping: 30, stiffness: 300 }}
@@ -186,6 +194,17 @@ export default function NavDrawer({ open, onClose }: { open: boolean; onClose: (
                 <p className="text-sm font-bold text-white">Administration</p>
                 <p className="text-xs text-white/50">IT Vision — les 3 domaines</p>
               </div>
+              {onTogglePin && (
+                <button
+                  onClick={onTogglePin}
+                  className="adm-drawer-item hidden rounded-lg p-2 text-white/60 hover:bg-white/10 hover:text-white lg:inline-flex"
+                  aria-label={pinned ? "Désépingler la navigation" : "Épingler la navigation"}
+                  title={pinned ? "Désépingler le panneau" : "Épingler le panneau"}
+                >
+                  {pinned ? <PinOff className="h-4.5 w-4.5" /> : <Pin className="h-4.5 w-4.5" />}
+                </button>
+              )}
+              {!pinned && (
               <button
                 onClick={onClose}
                 className="adm-drawer-item rounded-lg p-2 text-white/60 hover:bg-white/10 hover:text-white"
@@ -193,6 +212,7 @@ export default function NavDrawer({ open, onClose }: { open: boolean; onClose: (
               >
                 <X className="h-5 w-5" />
               </button>
+              )}
             </div>
 
             {/* Filtre */}
