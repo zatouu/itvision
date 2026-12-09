@@ -110,12 +110,18 @@ le calcul reproduit cart-calculator et est vérifié contre /api/pricing/quote.
 - [x] Versement batch-20 en prod (04/12/2026) — run visible dans `/admin/reconciliation`,
   100 verdicts + 18 détails variantes. `validate.js --upload-only` verse un rapport
   existant sans rejouer le LLM. Action `delete` sur l'API pour retirer un run.
-- [ ] Prix par variante sur les fiches DDM (décision 04/12/2026) : le prix minimal
-  peut rester le prix affiché par défaut (même logique que 1688), mais les variantes
-  de la fiche produit doivent porter leurs vrais prix — ex. clé USB 16/32/64/128 Go
-  à des prix différents. L'enrichissement relève déjà `variantPrices` par option ;
-  l'application devra les mapper sur les variantes DDM (correspondance nom/couleur/
-  capacité — probablement LLM + validation humaine pour les cas ambigus).
+- [x] Prix par variante + repricing volume à l'application (08/12/2026) —
+  `src/lib/reconcile/reprice.ts`, câblé dans la route d'apply :
+  (a) paliers quantité et b2bPrice, stockés en absolu, sont RESCALÉS du ratio
+  coût nouveau/ancien (sauf produit ancré marché, dont le prix unitaire est
+  invariant) — la dégression volume reste cohérente après baisse du prix source ;
+  (b) `offerDetail.variantPrices` est désormais persisté dans le run (schéma +
+  validate.js) et mappé par LLM sur les variantes DDM à l'application — matches
+  1:1 à confiance ≥ 80 seulement, priceFCFA effacé pour que price1688 × taux ×
+  marge pilote (computeEffectivePricing met déjà paliers/wholesale à l'échelle
+  du prix variante). Ambigu → prix produit conservé, tracé dans sourcing.notes.
+  Limite : les runs versés avant ce correctif ne portent pas variantPrices —
+  mapping silencieusement sauté pour eux (re-versement possible via re-enrich).
 - [x] Traitement en lot automatisé (08/12/2026) — `npm run reconcile:1688:auto`
   (`scripts/1688/reconcile/auto.js`). Enchaîne sample → validate → enrich par chunks
   de 10 et verse chaque chunk dans /admin/reconciliation — la décision reste HITL,

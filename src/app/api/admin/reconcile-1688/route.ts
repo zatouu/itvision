@@ -3,6 +3,14 @@ import { verifyAuthServer } from '@/lib/auth-server'
 import { connectMongoose } from '@/lib/mongoose'
 import { applyRateLimit, apiRateLimiter } from '@/lib/rate-limiter'
 import ReconcileRun, { type IReconcileEntry } from '@/lib/models/ReconcileRun'
+import Product from '@/lib/models/Product'
+import { qwenChat } from '@/lib/ai/qwen'
+import {
+  buildVariantMappingPrompt,
+  extractVariantMapping,
+  rescaleVolumePricing,
+  resolveVariantPriceUpdates,
+} from '@/lib/reconcile/reprice'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -69,6 +77,19 @@ function sanitizeEntry(raw: unknown): IReconcileEntry | null {
           variantMax: cleanNum((o.offerDetail as Record<string, unknown>).variantMax),
           variantCount: cleanNum((o.offerDetail as Record<string, unknown>).variantCount),
           variantUniform: (o.offerDetail as Record<string, unknown>).variantUniform === true,
+          variantPrices: Array.isArray((o.offerDetail as Record<string, unknown>).variantPrices)
+            ? ((o.offerDetail as Record<string, unknown>).variantPrices as unknown[])
+                .slice(0, 60)
+                .map((vp) => {
+                  if (!vp || typeof vp !== 'object') return null
+                  const v = vp as Record<string, unknown>
+                  const name = cleanText(v.name, 120)
+                  const price = cleanNum(v.price)
+                  if (!name || !(price! > 0)) return null
+                  return { group: cleanText(v.group, 80), name, price: price! }
+                })
+                .filter(Boolean) as Array<{ group?: string; name: string; price: number }>
+            : undefined,
         } : undefined,
       }
     })
@@ -216,10 +237,73 @@ export async function POST(request: NextRequest) {
     // on lui forward l'authentification du staff pour conserver ses contrôles.
     // Le prix 1688 est domestique : pas de majoration transport 15 ¥/article (inlandTransportCny: 0),
     // le transport intérieur ~5 ¥/commande est couvert par le taux fixe (cf. CHANTIER.md).
+    //
+    // Repricing associé (reprice.ts) :
+    // — les paliers quantité et le prix wholesale, stockés en absolu, sont rescalés du
+    //   ratio coût nouveau/ancien (sinon ils restent figés au-dessus du nouveau prix
+    //   unitaire et la dégression volume devient incohérente) — sauf produit ancré
+    //   marché, dont le prix unitaire ne bouge pas ;
+    // — les vrais prix par variante de la fiche 1688 (le prix carte est souvent une
+    //   variante-leurre) sont mappés sur les variantes DDM par LLM, appliqués seulement
+    //   si non ambigus : computeEffectivePricing applique ensuite la marge automatiquement.
+    const pricingExtras: Record<string, unknown> = {}
+    const extraNotes: string[] = []
+    const current = await Product.findById(productId).lean() as Record<string, any> | null
+    if (current) {
+      const rescale = rescaleVolumePricing({
+        oldPriceCny: typeof current.price1688 === 'number' ? current.price1688 : null,
+        newPriceCny: effectivePrice,
+        priceTiers: Array.isArray(current.priceTiers) ? current.priceTiers : null,
+        b2bPrice: typeof current.b2bPrice === 'number' ? current.b2bPrice : null,
+        anchored: typeof current.marketPriceFcfa === 'number' && current.marketPriceFcfa > 0,
+      })
+      if (rescale) {
+        if (rescale.priceTiers) pricingExtras.priceTiers = rescale.priceTiers
+        if (typeof rescale.b2bPrice === 'number') pricingExtras.b2bPrice = rescale.b2bPrice
+        extraNotes.push(`paliers/prix wholesale rescalés ×${rescale.ratio.toFixed(2)} (nouveau coût/ancien)`)
+      }
+
+      const supplierVps = Array.isArray(candidate.offerDetail?.variantPrices) ? candidate.offerDetail!.variantPrices! : []
+      const groups = Array.isArray(current.variantGroups) ? current.variantGroups : []
+      if (supplierVps.length > 0 && groups.length > 0) {
+        try {
+          const ddmVariants = groups.flatMap((g: any) =>
+            (Array.isArray(g?.variants) ? g.variants : []).map((v: any) => ({ groupName: g.name, variantName: v.name }))
+          )
+          const prompt = buildVariantMappingPrompt(String(current.name || entry.name), ddmVariants, supplierVps)
+          const llm = await qwenChat([{ role: 'user', content: prompt }], 1200)
+          const mappings = extractVariantMapping(llm.text)
+          const { updates, skipped } = resolveVariantPriceUpdates(groups, supplierVps, mappings)
+          if (updates.length > 0) {
+            const patchedGroups = JSON.parse(JSON.stringify(groups))
+            for (const u of updates) {
+              const variant = patchedGroups[u.groupIndex]?.variants?.[u.variantIndex]
+              if (!variant) continue
+              variant.price1688 = u.priceCny
+              // priceFCFA prime sur price1688 × taux dans la résolution panier : il doit
+              // disparaître pour que le coût réconcilié pilote le prix (marge automatique).
+              delete variant.priceFCFA
+            }
+            pricingExtras.variantGroups = patchedGroups
+            extraNotes.push(
+              `${updates.length} prix variantes réels appliqués (¥ fournisseur → marge auto)` +
+              (skipped.length ? `, ${skipped.length} non mappés laissés au prix produit` : '')
+            )
+          } else if (skipped.length > 0) {
+            extraNotes.push(`prix variantes non mappés (${skipped.length} ambigus/incertains) — prix produit conservé`)
+          }
+        } catch (err) {
+          // Le mapping variantes est best-effort : jamais bloquant pour l'application.
+          console.warn('[reconcile-1688/apply] mapping variantes LLM indisponible:', (err as Error)?.message)
+        }
+      }
+    }
+
     const patchPayload = {
       id: productId,
       price1688: effectivePrice,
       price1688Currency: 'CNY',
+      ...pricingExtras,
       sourcing: {
         platform: '1688',
         externalId: candidate.offerId,
@@ -228,7 +312,8 @@ export async function POST(request: NextRequest) {
         sourcePrice: effectivePrice,
         sourceCurrency: 'CNY',
         inlandTransportCny: 0,
-        notes: `Réconcilié visuel+LLM depuis ${entry.platform || 'import initial'} — verdict ${candidate.verdict || '?'} confiance ${candidate.confidence ?? '?'}% (run ${runId})`,
+        notes: `Réconcilié visuel+LLM depuis ${entry.platform || 'import initial'} — verdict ${candidate.verdict || '?'} confiance ${candidate.confidence ?? '?'}% (run ${runId})` +
+          (extraNotes.length ? ` — ${extraNotes.join(' ; ')}` : ''),
       },
     }
     const headers: Record<string, string> = { 'content-type': 'application/json' }

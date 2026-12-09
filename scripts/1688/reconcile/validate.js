@@ -190,6 +190,7 @@ function uploadEntries(report) {
           variantCount: detail.variantCount,
           variantUniform: detail.variantUniform,
           priceTiers: detail.priceTiers,
+          variantPrices: detail.variantPrices,
         } : undefined,
       };
     }),

@@ -22,6 +22,7 @@ export interface IReconcileCandidate {
     variantMax?: number
     variantCount?: number
     variantUniform?: boolean
+    variantPrices?: Array<{ group?: string; name: string; price: number }>
   }
 }
 
@@ -82,6 +83,16 @@ const CandidateSchema = new Schema<IReconcileCandidate>({
     variantMax: Number,
     variantCount: Number,
     variantUniform: Boolean,
+    // Prix réels par variante (¥) — la carte 1688 affiche souvent une variante-leurre.
+    // Conservés pour le mapping variantes à l'application (reprice.ts).
+    variantPrices: {
+      type: [new Schema({
+        group: { type: String },
+        name: { type: String, required: true },
+        price: { type: Number, required: true },
+      }, { _id: false })],
+      default: undefined,
+    },
   },
 }, { _id: false })
 
