@@ -123,6 +123,18 @@ export interface IAcceptanceReport extends Document {
   updatedAt: Date
 }
 
+// Sous-schéma dédié : un champ nommé `type` dans un objet inline est ambigu pour
+// Mongoose (interprété comme déclaration de type → le tableau se compile en [String]).
+const AttachmentSchema = new Schema({
+  name: { type: String },
+  url: { type: String },
+  type: { type: String },
+  size: { type: Number },
+  uploadedAt: { type: Date, default: Date.now },
+  category: { type: String },
+  clientVisible: { type: Boolean, default: false },
+})
+
 const ReserveSchema = new Schema<IAcceptanceReserve>({
   system: { type: String, default: '' },
   description: { type: String, required: true },
@@ -194,18 +206,7 @@ const AcceptanceReportSchema = new Schema<IAcceptanceReport>({
     userAgent: { type: String },
   },
   notes: { type: String },
-  attachments: {
-    type: [{
-      name: String,
-      url: String,
-      type: String,
-      size: Number,
-      uploadedAt: { type: Date, default: Date.now },
-      category: String,
-      clientVisible: { type: Boolean, default: false },
-    }],
-    default: [],
-  },
+  attachments: { type: [AttachmentSchema], default: [] },
   createdBy: { type: String },
 }, { timestamps: true })
 
