@@ -376,6 +376,14 @@ export async function GET(request: NextRequest) {
     if (!auth.ok) return NextResponse.json({ success: false, error: auth.error }, { status: auth.status })
     await connectMongoose()
     const { searchParams } = new URL(request.url)
+    // Lecture unitaire — deep-links du tiroir produit (?produit=<id>) quand
+    // l'item n'est pas dans la page chargée en liste.
+    const singleId = (searchParams.get('id') || '').trim()
+    if (singleId) {
+      const product = await Product.findById(singleId).lean()
+      if (!product) return NextResponse.json({ success: false, error: 'Produit introuvable' }, { status: 404 })
+      return NextResponse.json({ success: true, product })
+    }
     const q = (searchParams.get('search') || '').trim()
     const category = (searchParams.get('category') || '').trim()
     const condition = (searchParams.get('condition') || '').trim()

@@ -790,13 +790,20 @@ export default function AdminProductManager() {
 
   useEffect(() => { refresh() }, [])
 
-  // Deep-link : ?produit=<id> ouvre le tiroir dès que la liste est chargée
+  // Deep-link : ?produit=<id> ouvre le tiroir dès que la liste est chargée.
+  // Si l'item n'est pas dans la page courante (pagination), lecture unitaire.
   useEffect(() => {
     if (typeof window === 'undefined' || editing) return
     const wanted = new URLSearchParams(window.location.search).get('produit')
     if (!wanted || items.length === 0) return
     const found = items.find(p => String(p._id) === wanted)
-    if (found) openEditor(found)
+    if (found) { openEditor(found); return }
+    let cancelled = false
+    fetch(`/api/products?id=${encodeURIComponent(wanted)}`, { credentials: 'include' })
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => { if (!cancelled && d?.product) openEditor(d.product) })
+      .catch(() => {})
+    return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items])
 
