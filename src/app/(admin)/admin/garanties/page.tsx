@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
+import AdminTabs from '@/components/admin/AdminTabs'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Shield,
@@ -61,33 +62,13 @@ interface Stats {
 // Animated Background (version admin - plus sobre)
 // ─────────────────────────────────────────────────────────────────────────────
 
-function AdminBackground() {
-  return (
-    <div className="fixed inset-0 overflow-hidden pointer-events-none">
-      <div className="absolute inset-0 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950" />
-      <div 
-        className="absolute inset-0 opacity-[0.02]"
-        style={{
-          backgroundImage: `
-            linear-gradient(rgba(16, 185, 129, 0.5) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(16, 185, 129, 0.5) 1px, transparent 1px)
-          `,
-          backgroundSize: '60px 60px'
-        }}
-      />
-      <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-emerald-500/5 rounded-full blur-[150px]" />
-      <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-blue-500/5 rounded-full blur-[150px]" />
-    </div>
-  )
-}
-
 // ─────────────────────────────────────────────────────────────────────────────
 // Glass Card Component
 // ─────────────────────────────────────────────────────────────────────────────
 
 function GlassCard({ children, className = '' }: { children: React.ReactNode; className?: string }) {
   return (
-    <div className={`bg-white/5 backdrop-blur-xl border border-white/10 rounded-2xl ${className}`}>
+    <div className={`bg-white backdrop-blur-xl border border-stone-200 rounded-2xl ${className}`}>
       {children}
     </div>
   )
@@ -113,10 +94,10 @@ function StatCard({
   color?: 'emerald' | 'blue' | 'amber' | 'red' | 'purple'
 }) {
   const colorClasses = {
-    emerald: 'from-emerald-500/20 to-teal-500/20 text-emerald-400',
-    blue: 'from-blue-500/20 to-indigo-500/20 text-blue-400',
-    amber: 'from-amber-500/20 to-orange-500/20 text-amber-400',
-    red: 'from-red-500/20 to-rose-500/20 text-red-400',
+    emerald: 'from-emerald-500/20 to-teal-500/20 text-emerald-700',
+    blue: 'from-blue-500/20 to-indigo-500/20 text-blue-700',
+    amber: 'from-amber-500/20 to-orange-500/20 text-amber-700',
+    red: 'from-red-500/20 to-rose-500/20 text-red-700',
     purple: 'from-purple-500/20 to-pink-500/20 text-purple-400'
   }
 
@@ -133,16 +114,16 @@ function StatCard({
             {icon}
           </div>
           {trend && (
-            <div className={`flex items-center gap-1 text-xs ${trend.positive ? 'text-emerald-400' : 'text-red-400'}`}>
+            <div className={`flex items-center gap-1 text-xs ${trend.positive ? 'text-emerald-700' : 'text-red-700'}`}>
               {trend.positive ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
               {trend.value}%
             </div>
           )}
         </div>
         <div className="mt-4">
-          <p className="text-2xl font-bold text-white">{value}</p>
-          <p className="text-sm text-white/40">{label}</p>
-          {subValue && <p className="text-xs text-white/30 mt-1">{subValue}</p>}
+          <p className="text-2xl font-bold text-stone-900">{value}</p>
+          <p className="text-sm text-stone-400">{label}</p>
+          {subValue && <p className="text-xs text-stone-300 mt-1">{subValue}</p>}
         </div>
       </GlassCard>
     </motion.div>
@@ -155,17 +136,17 @@ function StatCard({
 
 function StatusBadge({ status }: { status: string }) {
   const config: Record<string, { label: string; color: string; bg: string }> = {
-    pending_payment: { label: 'En attente', color: 'text-amber-400', bg: 'bg-amber-500/20' },
-    payment_received: { label: 'Payé', color: 'text-emerald-400', bg: 'bg-emerald-500/20' },
-    funds_secured: { label: 'Sécurisé', color: 'text-emerald-400', bg: 'bg-emerald-500/20' },
-    order_placed: { label: 'Commandé', color: 'text-blue-400', bg: 'bg-blue-500/20' },
-    order_confirmed: { label: 'Confirmé', color: 'text-blue-400', bg: 'bg-blue-500/20' },
-    in_transit: { label: 'En transit', color: 'text-indigo-400', bg: 'bg-indigo-500/20' },
-    delivered: { label: 'Livré', color: 'text-emerald-400', bg: 'bg-emerald-500/20' },
-    verification: { label: 'Vérification', color: 'text-amber-400', bg: 'bg-amber-500/20' },
-    completed: { label: 'Terminé', color: 'text-emerald-400', bg: 'bg-emerald-500/20' },
-    disputed: { label: 'Litige', color: 'text-red-400', bg: 'bg-red-500/20' },
-    refunded: { label: 'Remboursé', color: 'text-blue-400', bg: 'bg-blue-500/20' }
+    pending_payment: { label: 'En attente', color: 'text-amber-700', bg: 'bg-amber-100' },
+    payment_received: { label: 'Payé', color: 'text-emerald-700', bg: 'bg-emerald-100' },
+    funds_secured: { label: 'Sécurisé', color: 'text-emerald-700', bg: 'bg-emerald-100' },
+    order_placed: { label: 'Commandé', color: 'text-blue-700', bg: 'bg-blue-100' },
+    order_confirmed: { label: 'Confirmé', color: 'text-blue-700', bg: 'bg-blue-100' },
+    in_transit: { label: 'En transit', color: 'text-indigo-700', bg: 'bg-indigo-100' },
+    delivered: { label: 'Livré', color: 'text-emerald-700', bg: 'bg-emerald-100' },
+    verification: { label: 'Vérification', color: 'text-amber-700', bg: 'bg-amber-100' },
+    completed: { label: 'Terminé', color: 'text-emerald-700', bg: 'bg-emerald-100' },
+    disputed: { label: 'Litige', color: 'text-red-700', bg: 'bg-red-100' },
+    refunded: { label: 'Remboursé', color: 'text-blue-700', bg: 'bg-blue-100' }
   }
 
   const { label, color, bg } = config[status] || config.pending_payment
@@ -235,22 +216,22 @@ function TransactionModal({
       >
         <GlassCard className="p-0 min-h-full rounded-none sm:rounded-l-2xl">
           {/* Header */}
-          <div className="p-6 border-b border-white/10">
+          <div className="p-6 border-b border-stone-200">
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="text-xl font-bold text-white flex items-center gap-2">
-                  <Shield className="w-5 h-5 text-emerald-400" />
+                <h2 className="text-xl font-bold text-stone-900 flex items-center gap-2">
+                  <Shield className="w-5 h-5 text-emerald-700" />
                   {transaction.reference}
                 </h2>
-                <p className="text-sm text-white/40 mt-1">
+                <p className="text-sm text-stone-400 mt-1">
                   Créé le {new Date(transaction.createdAt).toLocaleDateString('fr-FR')}
                 </p>
               </div>
               <button
                 onClick={onClose}
-                className="p-2 rounded-lg hover:bg-white/10 transition"
+                className="p-2 rounded-lg hover:bg-stone-100 transition"
               >
-                <X className="w-5 h-5 text-white/60" />
+                <X className="w-5 h-5 text-stone-500" />
               </button>
             </div>
           </div>
@@ -259,23 +240,23 @@ function TransactionModal({
           <div className="p-6 space-y-6">
             {/* Client Info */}
             <div className="grid grid-cols-2 gap-4">
-              <div className="p-4 rounded-xl bg-white/5">
-                <p className="text-xs text-white/40 mb-1">Client</p>
-                <p className="font-medium text-white">{transaction.client.name}</p>
-                <p className="text-sm text-white/60">{transaction.client.phone}</p>
+              <div className="p-4 rounded-xl bg-white">
+                <p className="text-xs text-stone-400 mb-1">Client</p>
+                <p className="font-medium text-stone-900">{transaction.client.name}</p>
+                <p className="text-sm text-stone-500">{transaction.client.phone}</p>
               </div>
-              <div className="p-4 rounded-xl bg-white/5">
-                <p className="text-xs text-white/40 mb-1">Montant</p>
-                <p className="font-medium text-white">{transaction.amount.toLocaleString('fr-FR')} FCFA</p>
-                <p className="text-sm text-emerald-400">
+              <div className="p-4 rounded-xl bg-white">
+                <p className="text-xs text-stone-400 mb-1">Montant</p>
+                <p className="font-medium text-stone-900">{transaction.amount.toLocaleString('fr-FR')} FCFA</p>
+                <p className="text-sm text-emerald-700">
                   {transaction.paidAmount >= transaction.amount ? '✓ Payé' : `${transaction.paidAmount.toLocaleString('fr-FR')} payé`}
                 </p>
               </div>
             </div>
 
             {/* Current Status */}
-            <div className="p-4 rounded-xl bg-white/5">
-              <p className="text-xs text-white/40 mb-2">Statut actuel</p>
+            <div className="p-4 rounded-xl bg-white">
+              <p className="text-xs text-stone-400 mb-2">Statut actuel</p>
               <StatusBadge status={transaction.status} />
             </div>
 
@@ -283,11 +264,11 @@ function TransactionModal({
             {transaction.dispute && (
               <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/30">
                 <div className="flex items-center gap-3">
-                  <AlertTriangle className="w-5 h-5 text-red-400" />
+                  <AlertTriangle className="w-5 h-5 text-red-700" />
                   <div>
-                    <p className="font-medium text-red-400">Litige ouvert</p>
-                    <p className="text-sm text-white/60">{transaction.dispute.reason}</p>
-                    <p className="text-xs text-white/40">
+                    <p className="font-medium text-red-700">Litige ouvert</p>
+                    <p className="text-sm text-stone-500">{transaction.dispute.reason}</p>
+                    <p className="text-xs text-stone-400">
                       {new Date(transaction.dispute.openedAt).toLocaleDateString('fr-FR')}
                     </p>
                   </div>
@@ -297,7 +278,7 @@ function TransactionModal({
 
             {/* Update Status */}
             <div className="space-y-4">
-              <p className="text-sm font-medium text-white/60">Mettre à jour le statut</p>
+              <p className="text-sm font-medium text-stone-500">Mettre à jour le statut</p>
               
               <div className="grid grid-cols-2 gap-2">
                 {statusOptions.map(option => (
@@ -306,8 +287,8 @@ function TransactionModal({
                     onClick={() => setSelectedStatus(option.value)}
                     className={`flex items-center gap-2 p-3 rounded-xl border transition ${
                       selectedStatus === option.value
-                        ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-400'
-                        : 'bg-white/5 border-white/10 text-white/60 hover:bg-white/10'
+                        ? 'bg-emerald-100 border-emerald-500/50 text-emerald-700'
+                        : 'bg-white border-stone-200 text-stone-500 hover:bg-stone-100'
                     }`}
                   >
                     {option.icon}
@@ -320,23 +301,23 @@ function TransactionModal({
               {['in_transit', 'delivered'].includes(selectedStatus) && (
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs text-white/40 mb-2">Transporteur</label>
+                    <label className="block text-xs text-stone-400 mb-2">Transporteur</label>
                     <input
                       type="text"
                       value={carrier}
                       onChange={e => setCarrier(e.target.value)}
                       placeholder="DHL, Fedex..."
-                      className="w-full px-4 py-2 bg-white/5 border border-white/10 rounded-lg text-white placeholder-white/30 focus:outline-none focus:border-emerald-500/50"
+                      className="w-full px-4 py-2 bg-white border border-stone-200 rounded-lg text-stone-900 placeholder-stone-400 focus:outline-none focus:border-emerald-500/50"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs text-white/40 mb-2">N° de suivi</label>
+                    <label className="block text-xs text-stone-400 mb-2">N° de suivi</label>
                     <input
                       type="text"
                       value={trackingNumber}
                       onChange={e => setTrackingNumber(e.target.value)}
                       placeholder="ABC123456"
-                      className="w-full px-4 py-2 bg-white/5 border border-white/10 rounded-lg text-white placeholder-white/30 focus:outline-none focus:border-emerald-500/50"
+                      className="w-full px-4 py-2 bg-white border border-stone-200 rounded-lg text-stone-900 placeholder-stone-400 focus:outline-none focus:border-emerald-500/50"
                     />
                   </div>
                 </div>
@@ -344,13 +325,13 @@ function TransactionModal({
 
               {/* Note */}
               <div>
-                <label className="block text-xs text-white/40 mb-2">Note (optionnel)</label>
+                <label className="block text-xs text-stone-400 mb-2">Note (optionnel)</label>
                 <textarea
                   value={note}
                   onChange={e => setNote(e.target.value)}
                   placeholder="Ajouter une note..."
                   rows={2}
-                  className="w-full px-4 py-2 bg-white/5 border border-white/10 rounded-lg text-white placeholder-white/30 focus:outline-none focus:border-emerald-500/50 resize-none"
+                  className="w-full px-4 py-2 bg-white border border-stone-200 rounded-lg text-stone-900 placeholder-stone-400 focus:outline-none focus:border-emerald-500/50 resize-none"
                 />
               </div>
 
@@ -359,7 +340,7 @@ function TransactionModal({
                 <button
                   onClick={handleUpdate}
                   disabled={updating || selectedStatus === transaction.status}
-                  className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-gradient-to-r from-emerald-500 to-teal-500 text-white rounded-xl font-medium hover:opacity-90 transition disabled:opacity-50"
+                  className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-gradient-to-r from-emerald-500 to-teal-500 text-stone-900 rounded-xl font-medium hover:opacity-90 transition disabled:opacity-50"
                 >
                   {updating ? (
                     <RefreshCw className="w-4 h-4 animate-spin" />
@@ -370,7 +351,7 @@ function TransactionModal({
                 </button>
                 <button
                   onClick={onClose}
-                  className="px-4 py-3 bg-white/5 text-white rounded-xl font-medium hover:bg-white/10 transition"
+                  className="px-4 py-3 bg-white text-stone-900 rounded-xl font-medium hover:bg-stone-100 transition"
                 >
                   Annuler
                 </button>
@@ -379,13 +360,13 @@ function TransactionModal({
 
             {/* Timeline */}
             <div>
-              <p className="text-sm font-medium text-white/60 mb-3">Historique</p>
-              <div className="relative pl-6 border-l border-white/10 space-y-4">
+              <p className="text-sm font-medium text-stone-500 mb-3">Historique</p>
+              <div className="relative pl-6 border-l border-stone-200 space-y-4">
                 {transaction.timeline.slice().reverse().map((event, index) => (
                   <div key={index} className="relative">
                     <div className="absolute -left-[21px] w-3 h-3 rounded-full bg-emerald-500" />
-                    <p className="text-sm text-white">{event.note || event.status}</p>
-                    <p className="text-xs text-white/40">
+                    <p className="text-sm text-stone-900">{event.note || event.status}</p>
+                    <p className="text-xs text-stone-400">
                       {new Date(event.timestamp).toLocaleString('fr-FR')}
                     </p>
                   </div>
@@ -473,8 +454,7 @@ export default function AdminEscrowPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-950 flex items-center justify-center">
-        <AdminBackground />
+      <div className="min-h-screen flex items-center justify-center">
         <motion.div
           className="w-16 h-16 rounded-full border-4 border-emerald-500/30 border-t-emerald-500"
           animate={{ rotate: 360 }}
@@ -485,12 +465,11 @@ export default function AdminEscrowPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white">
-      <AdminBackground />
-      
+    <div className="min-h-screen">
+      <div className="max-w-7xl mx-auto px-6 pt-6"><AdminTabs context="apresvente" /></div>
       <div className="relative z-10">
         {/* Header */}
-        <header className="border-b border-white/10 px-6 py-4">
+        <header className="border-b border-stone-200 px-6 py-4">
           <div className="max-w-7xl mx-auto flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-500 flex items-center justify-center">
@@ -498,20 +477,20 @@ export default function AdminEscrowPage() {
               </div>
               <div>
                 <h1 className="text-xl font-bold">Gestion des Garanties</h1>
-                <p className="text-sm text-white/40">Escrow & Transactions sécurisées</p>
+                <p className="text-sm text-stone-400">Escrow & Transactions sécurisées</p>
               </div>
             </div>
             
             <div className="flex items-center gap-3">
               <button
                 onClick={fetchData}
-                className="p-2 rounded-lg bg-white/5 hover:bg-white/10 transition"
+                className="p-2 rounded-lg bg-white hover:bg-stone-100 transition"
               >
                 <RefreshCw className="w-5 h-5" />
               </button>
               <button
                 onClick={exportCSV}
-                className="flex items-center gap-2 px-4 py-2 bg-white/5 hover:bg-white/10 rounded-lg transition"
+                className="flex items-center gap-2 px-4 py-2 bg-white hover:bg-stone-100 rounded-lg transition"
               >
                 <Download className="w-4 h-4" />
                 Export
@@ -590,13 +569,13 @@ export default function AdminEscrowPage() {
             <div className="flex flex-col md:flex-row gap-4">
               {/* Search */}
               <div className="flex-1 relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-white/40" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-stone-400" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={e => setSearchQuery(e.target.value)}
                   placeholder="Rechercher par référence, nom ou téléphone..."
-                  className="w-full pl-10 pr-4 py-2.5 bg-white/5 border border-white/10 rounded-xl text-white placeholder-white/30 focus:outline-none focus:border-emerald-500/50"
+                  className="w-full pl-10 pr-4 py-2.5 bg-white border border-stone-200 rounded-xl text-stone-900 placeholder-stone-400 focus:outline-none focus:border-emerald-500/50"
                 />
               </div>
               
@@ -605,8 +584,8 @@ export default function AdminEscrowPage() {
                 onClick={() => setShowFilters(!showFilters)}
                 className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border transition ${
                   statusFilter !== 'all' 
-                    ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-400' 
-                    : 'bg-white/5 border-white/10 text-white/60 hover:bg-white/10'
+                    ? 'bg-emerald-100 border-emerald-500/50 text-emerald-700' 
+                    : 'bg-white border-stone-200 text-stone-500 hover:bg-stone-100'
                 }`}
               >
                 <Filter className="w-4 h-4" />
@@ -640,8 +619,8 @@ export default function AdminEscrowPage() {
                         onClick={() => setStatusFilter(filter.value)}
                         className={`px-3 py-1.5 rounded-lg text-sm transition ${
                           statusFilter === filter.value
-                            ? 'bg-emerald-500/20 text-emerald-400'
-                            : 'bg-white/5 text-white/60 hover:bg-white/10'
+                            ? 'bg-emerald-100 text-emerald-700'
+                            : 'bg-white text-stone-500 hover:bg-stone-100'
                         }`}
                       >
                         {filter.label}
@@ -658,63 +637,63 @@ export default function AdminEscrowPage() {
             <div className="overflow-x-auto">
               <table className="w-full">
                 <thead>
-                  <tr className="border-b border-white/10">
-                    <th className="px-6 py-4 text-left text-xs font-medium text-white/40 uppercase tracking-wider">
+                  <tr className="border-b border-stone-200">
+                    <th className="px-6 py-4 text-left text-xs font-medium text-stone-400 uppercase tracking-wider">
                       Référence
                     </th>
-                    <th className="px-6 py-4 text-left text-xs font-medium text-white/40 uppercase tracking-wider">
+                    <th className="px-6 py-4 text-left text-xs font-medium text-stone-400 uppercase tracking-wider">
                       Client
                     </th>
-                    <th className="px-6 py-4 text-left text-xs font-medium text-white/40 uppercase tracking-wider">
+                    <th className="px-6 py-4 text-left text-xs font-medium text-stone-400 uppercase tracking-wider">
                       Montant
                     </th>
-                    <th className="px-6 py-4 text-left text-xs font-medium text-white/40 uppercase tracking-wider">
+                    <th className="px-6 py-4 text-left text-xs font-medium text-stone-400 uppercase tracking-wider">
                       Statut
                     </th>
-                    <th className="px-6 py-4 text-left text-xs font-medium text-white/40 uppercase tracking-wider">
+                    <th className="px-6 py-4 text-left text-xs font-medium text-stone-400 uppercase tracking-wider">
                       Date
                     </th>
-                    <th className="px-6 py-4 text-right text-xs font-medium text-white/40 uppercase tracking-wider">
+                    <th className="px-6 py-4 text-right text-xs font-medium text-stone-400 uppercase tracking-wider">
                       Actions
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-white/5">
+                <tbody className="divide-y divide-stone-100">
                   {filteredTransactions.map((transaction, index) => (
                     <motion.tr
                       key={transaction._id}
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ delay: index * 0.02 }}
-                      className="hover:bg-white/5 transition cursor-pointer"
+                      className="hover:bg-white transition cursor-pointer"
                       onClick={() => setSelectedTransaction(transaction)}
                     >
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-2">
-                          <Shield className="w-4 h-4 text-emerald-400" />
-                          <span className="font-mono font-medium text-white">
+                          <Shield className="w-4 h-4 text-emerald-700" />
+                          <span className="font-mono font-medium text-stone-900">
                             {transaction.reference}
                           </span>
                         </div>
                       </td>
                       <td className="px-6 py-4">
-                        <p className="font-medium text-white">{transaction.client.name}</p>
-                        <p className="text-sm text-white/40">{transaction.client.phone}</p>
+                        <p className="font-medium text-stone-900">{transaction.client.name}</p>
+                        <p className="text-sm text-stone-400">{transaction.client.phone}</p>
                       </td>
                       <td className="px-6 py-4">
-                        <p className="font-medium text-white">
+                        <p className="font-medium text-stone-900">
                           {transaction.amount.toLocaleString('fr-FR')} FCFA
                         </p>
                       </td>
                       <td className="px-6 py-4">
                         <StatusBadge status={transaction.status} />
                       </td>
-                      <td className="px-6 py-4 text-white/60">
+                      <td className="px-6 py-4 text-stone-500">
                         {new Date(transaction.createdAt).toLocaleDateString('fr-FR')}
                       </td>
                       <td className="px-6 py-4 text-right">
-                        <button className="p-2 rounded-lg hover:bg-white/10 transition">
-                          <Eye className="w-4 h-4 text-white/60" />
+                        <button className="p-2 rounded-lg hover:bg-stone-100 transition">
+                          <Eye className="w-4 h-4 text-stone-500" />
                         </button>
                       </td>
                     </motion.tr>
@@ -724,8 +703,8 @@ export default function AdminEscrowPage() {
 
               {filteredTransactions.length === 0 && (
                 <div className="text-center py-12">
-                  <Package className="w-12 h-12 text-white/20 mx-auto mb-4" />
-                  <p className="text-white/40">Aucune transaction trouvée</p>
+                  <Package className="w-12 h-12 text-stone-300 mx-auto mb-4" />
+                  <p className="text-stone-400">Aucune transaction trouvée</p>
                 </div>
               )}
             </div>

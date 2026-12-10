@@ -223,3 +223,12 @@ opérationnel des **missions de maintenance corporate** (enchères techniciens,
   commandes du jour, commandes à traiter, boutiques en attente, retours
   demandés + strip « À traiter » + accès rapides par cycle (après-vente,
   vendeurs, catalogue, tunnel).
+
+### Garanties harmonisées (09/12)
+
+Le thème sombre de `/admin/garanties` (hérité d'une maquette glassmorphism)
+est converti au thème clair IT Vision — transformation mécanique des tokens
+(slate→stone, verre translucide→cartes blanches, badges statut -400→-700),
+fond décoratif `AdminBackground` supprimé. La page porte désormais la barre
+d'onglets après-vente : le groupe retours/remboursements/garanties/avis est
+visuellement unifié de bout en bout.
