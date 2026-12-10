@@ -3,6 +3,7 @@ import { connectMongoose } from '@/lib/mongoose'
 import ExecutionDossier from '@/lib/models/ExecutionDossier'
 import { requireAdminApi } from '@/lib/api-auth'
 import { generateExecutionDossierPdf, type ExecutionDossierPdfData } from '@/lib/pdf-execution-dossier'
+import { brandingImages } from '@/lib/pdf-documents'
 import { sanitizeMongoId } from '@/lib/security-utils'
 
 export const runtime = 'nodejs'
@@ -23,7 +24,7 @@ export async function GET(request: NextRequest) {
     const dossier = await ExecutionDossier.findById(id).lean() as unknown as (ExecutionDossierPdfData & { numero: string }) | null
     if (!dossier) return NextResponse.json({ error: 'Dossier d’exécution introuvable' }, { status: 404 })
 
-    const pdf = generateExecutionDossierPdf(dossier)
+    const pdf = generateExecutionDossierPdf(dossier, brandingImages())
     const safeNumero = String(dossier.numero || id).replace(/[^a-zA-Z0-9_-]+/g, '-')
 
     return new NextResponse(new Uint8Array(pdf), {

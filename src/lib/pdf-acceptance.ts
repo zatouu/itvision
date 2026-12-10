@@ -110,7 +110,7 @@ function drawHeader(doc: jsPDF, documentTitle: string, numero: string): number {
   doc.setTextColor(255, 255, 255)
   doc.setFont('helvetica', 'normal')
   doc.setFontSize(9)
-  doc.text('11 Cité Lessine, Nord Foire, Dakar', MARGIN, 48)
+  doc.text('11 Cité Lonase, Nord Foire, Dakar', MARGIN, 48)
   doc.text('contact@itvisionplus.sn • +221 77 413 34 40', MARGIN, 61)
 
   doc.setFont('helvetica', 'bold')
@@ -131,7 +131,7 @@ function drawFooter(doc: jsPDF) {
   doc.setFont('helvetica', 'normal')
   doc.setFontSize(8)
   doc.setTextColor(100, 116, 139)
-  doc.text('IT Vision • Sécurité électronique — 11 Cité Lessine, Nord Foire, Dakar', MARGIN, pageHeight - 27)
+  doc.text('IT Vision • Sécurité électronique — 11 Cité Lonase, Nord Foire, Dakar', MARGIN, pageHeight - 27)
   doc.setTextColor(33, 33, 33)
 }
 

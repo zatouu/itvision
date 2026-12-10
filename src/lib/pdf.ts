@@ -195,7 +195,7 @@ export function generateITVisionQuotePdf(quote: {
   doc.text(new Date(quote.date).toLocaleDateString('fr-FR'), pageWidth - 100, yPos)
 
   yPos += 15
-  doc.text(`${quote.companyAddress || '11 Cité Lessine, Nord Foire'} Tel :`, 40, yPos)
+  doc.text(`${quote.companyAddress || '11 Cité Lonase, Nord Foire'} Tel :`, 40, yPos)
 
   doc.setTextColor(255, 140, 0)
   doc.setFont('helvetica', 'bold')
@@ -483,7 +483,7 @@ export function generateITVisionInvoicePdf(invoice: {
   doc.text(new Date(invoice.date).toLocaleDateString('fr-FR'), pageWidth - 100, yPos)
 
   yPos += 15
-  doc.text('11 Cité Lessine, Nord Foire Tel : 774133440/774223348', 40, yPos)
+  doc.text('11 Cité Lonase, Nord Foire Tel : 774133440/774223348', 40, yPos)
 
   doc.setTextColor(255, 140, 0)
   doc.setFont('helvetica', 'bold')

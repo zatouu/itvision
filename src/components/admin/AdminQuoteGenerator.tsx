@@ -151,7 +151,7 @@ export default function AdminQuoteGenerator() {
       numero: String(q?.numero || ''),
       title: String(q?.title || ''),
       cci: String(q?.cci || ''),
-      companyAddress: String(q?.companyAddress || '11 Cité Lessine, Nord Foire'),
+      companyAddress: String(q?.companyAddress || '11 Cité Lonase, Nord Foire'),
       date: q?.date ? new Date(q.date).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10),
       client: {
         name: String(q?.client?.name || ''),
@@ -378,7 +378,7 @@ export default function AdminQuoteGenerator() {
         numero: data.numero || '',
         title: data.title || '',
         cci: data.cci || '',
-        companyAddress: data.companyAddress || '11 Cité Lessine, Nord Foire',
+        companyAddress: data.companyAddress || '11 Cité Lonase, Nord Foire',
         date: data.date || new Date().toISOString().split('T')[0],
         client: {
           name: data.client?.name || '',
@@ -429,7 +429,7 @@ export default function AdminQuoteGenerator() {
       numero: '',
       title: project?.name || '',
       cci: '',
-      companyAddress: '11 Cité Lessine, Nord Foire',
+      companyAddress: '11 Cité Lonase, Nord Foire',
       date: new Date().toISOString().split('T')[0],
       client: {
         name: project?.clientName || '',
@@ -1309,7 +1309,7 @@ export default function AdminQuoteGenerator() {
                     value={currentQuote.client.address}
                     onChange={(e) => updateClientInfo('address', e.target.value)}
                     className="w-full px-3 py-2 border border-stone-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                    placeholder="11 Cité Lessine, Nord Foire"
+                    placeholder="11 Cité Lonase, Nord Foire"
                   />
                 </div>
                 

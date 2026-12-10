@@ -42,6 +42,12 @@ export interface ExecutionDossierPdfData {
   }>
 }
 
+/** Images de marque (data URI) — logo en-tête, cachet dans le bloc de remise. */
+export interface ExecutionDossierPdfImages {
+  logo?: string
+  stamp?: string
+}
+
 const MARGIN = 40
 const PAGE_WIDTH = 595
 const PAGE_HEIGHT = 842
@@ -69,7 +75,7 @@ function dash(value: unknown): string {
   return clean(value) || '—'
 }
 
-function drawHeader(doc: jsPDF, dossier: ExecutionDossierPdfData): number {
+function drawHeader(doc: jsPDF, dossier: ExecutionDossierPdfData, images?: ExecutionDossierPdfImages): number {
   const width = doc.internal.pageSize.getWidth()
   doc.setFillColor(48, 50, 107)
   doc.rect(0, 0, width, 82, 'F')
@@ -82,7 +88,7 @@ function drawHeader(doc: jsPDF, dossier: ExecutionDossierPdfData): number {
   doc.setTextColor(255, 255, 255)
   doc.setFont('helvetica', 'normal')
   doc.setFontSize(9)
-  doc.text('11 Cité Lessine, Nord Foire, Dakar', MARGIN, 49)
+  doc.text('11 Cité Lonase, Nord Foire, Dakar', MARGIN, 49)
   doc.text('contact@itvisionplus.sn • +221 77 413 34 40', MARGIN, 63)
 
   doc.setFont('helvetica', 'bold')
@@ -119,7 +125,7 @@ function drawFooter(doc: jsPDF, pageNumber: number, pageCount: number) {
   doc.setFont('helvetica', 'normal')
   doc.setFontSize(7.5)
   doc.setTextColor(100, 116, 139)
-  doc.text('IT Vision • Sécurité électronique — 11 Cité Lessine, Nord Foire, Dakar', MARGIN, pageHeight - 27)
+  doc.text('IT Vision • Sécurité électronique — 11 Cité Lonase, Nord Foire, Dakar', MARGIN, pageHeight - 27)
   doc.text(`CONFIDENTIEL — diffusion limitée • page ${pageNumber}/${pageCount}`, width - MARGIN, pageHeight - 27, { align: 'right' })
   doc.setTextColor(33, 33, 33)
 }
@@ -199,9 +205,9 @@ function keyValueTable(doc: jsPDF, rows: IDossierKeyValue[] | undefined, emptyLa
 }
 
 /** Génère le dossier d'exécution complet à remettre contre accusé. */
-export function generateExecutionDossierPdf(dossier: ExecutionDossierPdfData): ArrayBuffer {
+export function generateExecutionDossierPdf(dossier: ExecutionDossierPdfData, images?: ExecutionDossierPdfImages): ArrayBuffer {
   const doc = new jsPDF({ unit: 'pt', format: 'a4' })
-  let y = drawHeader(doc, dossier)
+  let y = drawHeader(doc, dossier, images)
 
   // 1. Identification et objet
   y = sectionTitle(doc, '1. Objet et identification', y)
@@ -436,6 +442,10 @@ export function generateExecutionDossierPdf(dossier: ExecutionDossierPdfData): A
   doc.text('Fonction : __________________________', leftX + 14, y + 63)
   doc.text('Date : ______________________________', leftX + 14, y + 83)
   doc.text('Signature : _________________________', leftX + 14, y + 106)
+
+  if (typeof images?.stamp === 'string' && images.stamp.startsWith('data:image/')) {
+    try { doc.addImage(images.stamp, 'PNG', leftX + blockWidth - 110, y + 34, 96, 64) } catch { /* cachet illisible */ }
+  }
 
   doc.text('Nom : ______________________________', rightX + 14, y + 43)
   doc.text('Fonction : __________________________', rightX + 14, y + 63)
