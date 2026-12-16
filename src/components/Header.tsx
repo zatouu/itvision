@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from 'react'
 import { usePathname } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
-import { Menu, X, Phone, Mail, ChevronDown, Home as HomeIcon, Boxes, CircuitBoard, Images, Info, MessageSquare, Camera, Lock, Home as House, Flame, Cable, Wrench, Shield, ArrowRight, FileCheck, UserPlus, Package } from 'lucide-react'
+import { Menu, X, Phone, Mail, ChevronDown, Home as HomeIcon, Boxes, CircuitBoard, Images, Info, MessageSquare, Camera, Lock, Home as House, Flame, Cable, Wrench, Shield, ArrowRight, FileCheck, UserPlus, Package, BedDouble } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import UnifiedLoginButton from './UnifiedLoginButton'
 import ThemeToggle from './ThemeToggle'
@@ -66,6 +66,7 @@ const Header = () => {
     { name: 'Services', href: '/services', icon: Boxes },
     { name: 'Équipements', href: '/produits', icon: Package },
     { name: 'Digitalisation', href: '/digitalisation', icon: CircuitBoard },
+    { name: 'Life+', href: '/lifeplus', icon: BedDouble },
     { name: 'Réalisations', href: '/realisations', icon: Images },
     { name: 'À propos', href: '/about', icon: Info },
     { name: 'Contact', href: '/contact', icon: MessageSquare },
@@ -312,6 +313,20 @@ const Header = () => {
                         </div>
                       </div>
                     </div>
+                  )
+                }
+                if (item.name === 'Life+') {
+                  return (
+                    <Link
+                      key={item.name}
+                      href={item.href}
+                      className="relative flex items-center gap-1 px-2 py-1 text-sm font-bold rounded-xl flex-1 justify-start group transition-all duration-300 bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md hover:shadow-lg hover:from-emerald-500 hover:to-teal-500"
+                    >
+                      <span className="whitespace-nowrap">{item.name}</span>
+                      <span className="hidden 2xl:inline-block bg-white/25 backdrop-blur-sm px-1 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide">
+                        Nouveau
+                      </span>
+                    </Link>
                   )
                 }
                 return (

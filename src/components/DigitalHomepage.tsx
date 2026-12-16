@@ -337,6 +337,48 @@ export default function DigitalHomepage() {
           </div>
         </section>
 
+        {/* Bannière Life+ — plateforme hôtelière */}
+        <section className="py-16 bg-gradient-to-br from-stone-900 via-slate-900 to-emerald-950 text-white relative overflow-hidden">
+          <div className="absolute inset-0 opacity-10" style={{ backgroundImage: 'radial-gradient(circle at 15% 50%, rgba(16,185,129,0.4) 0%, transparent 50%), radial-gradient(circle at 85% 30%, rgba(20,184,166,0.3) 0%, transparent 50%)' }} />
+          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
+              <div>
+                <div className="inline-flex items-center gap-2 bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 px-4 py-1.5 rounded-full text-xs font-semibold mb-6">
+                  Nouveau — un produit IT Vision
+                </div>
+                <h2 className="text-3xl md:text-4xl font-bold mb-4">
+                  Life<span className="text-emerald-400">+</span> — l&apos;hôtellerie qui fonctionne même quand internet s&apos;arrête
+                </h2>
+                <p className="text-lg text-stone-300 leading-relaxed mb-6">
+                  Check-in sans réception, codes d&apos;accès automatiques, concierge virtuel en français,
+                  wolof et anglais, économies d&apos;énergie mesurées en FCFA. Pour hôtels, résidences
+                  et appartements de standing.
+                </p>
+                <Link
+                  href="/lifeplus"
+                  className="inline-flex items-center gap-3 bg-emerald-500 hover:bg-emerald-600 text-white px-8 py-3.5 rounded-xl font-bold transition-all duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-1"
+                >
+                  <span>Découvrir Life+</span>
+                  <ArrowRight className="h-5 w-5" />
+                </Link>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {[
+                  { title: 'Check-in autonome', text: 'Code + WiFi + n° de chambre envoyés avant l\'arrivée' },
+                  { title: 'Concierge IA', text: 'Français, wolof, anglais — 24h/7j sans réveiller personne' },
+                  { title: 'Énergie en FCFA', text: 'Consommation par chambre mesurée à votre tarif SENELEC' },
+                  { title: 'Hors-ligne', text: 'Les codes ouvrent même internet coupé' },
+                ].map((item, index) => (
+                  <div key={index} className="bg-white/5 border border-white/10 rounded-xl p-5 backdrop-blur-sm">
+                    <h3 className="font-bold text-emerald-300 mb-1.5">{item.title}</h3>
+                    <p className="text-sm text-stone-300 leading-relaxed">{item.text}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
         {/* Section Partenaires */}
         <section className="py-16 bg-gradient-to-br from-stone-50 via-white to-emerald-50 dark:from-black dark:via-black dark:to-black">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

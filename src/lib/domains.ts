@@ -109,6 +109,7 @@ export const PAGE_RULES: RouteRule[] = [
   { prefix: '/realisations', domain: 'corporate', access: 'public' },
   { prefix: '/digitalisation', domain: 'corporate', access: 'public' },
   { prefix: '/domotique', domain: 'corporate', access: 'public' },
+  { prefix: '/lifeplus', domain: 'corporate', access: 'public', note: 'Life+ — plateforme hôtelière IT Vision (check-in autonome, concierge IA, énergie)' },
   { prefix: '/maintenance-digital', domain: 'corporate', access: 'public' },
   { prefix: '/gestion-projets', domain: 'corporate', access: 'public' },
   { prefix: '/portail-valeur', domain: 'corporate', access: 'public' },

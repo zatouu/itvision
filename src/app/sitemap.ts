@@ -32,6 +32,7 @@ const CORPORATE_PAGES: Array<[string, number, Entry['changeFrequency']]> = [
   ['/services/maintenance', 0.8, 'monthly'],
   ['/services/qhse', 0.6, 'monthly'],
   ['/domotique', 0.8, 'monthly'],
+  ['/lifeplus', 0.8, 'monthly'],
   ['/digitalisation', 0.7, 'monthly'],
   ['/portail-valeur', 0.5, 'monthly'],
   ['/realisations', 0.7, 'monthly'],
