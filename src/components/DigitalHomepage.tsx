@@ -347,12 +347,11 @@ export default function DigitalHomepage() {
                   Nouveau — un produit IT Vision
                 </div>
                 <h2 className="text-3xl md:text-4xl font-bold mb-4">
-                  Life<span className="text-emerald-400">+</span> — l&apos;hôtellerie qui fonctionne même quand internet s&apos;arrête
+                  Life<span className="text-emerald-400">+</span> — vos appartements et chambres, de l’arrivée au départ
                 </h2>
                 <p className="text-lg text-stone-300 leading-relaxed mb-6">
-                  Check-in sans réception, codes d&apos;accès automatiques, concierge virtuel en français,
-                  wolof et anglais, économies d&apos;énergie mesurées en FCFA. Pour hôtels, résidences
-                  et appartements de standing.
+                  Réception, ménage et maintenance suivent les séjours et les demandes sur une même console.
+                  Découvrez les éditions Résidences et Hôtellerie, accompagnées par IT Vision à Dakar.
                 </p>
                 <Link
                   href="/lifeplus"
@@ -364,10 +363,10 @@ export default function DigitalHomepage() {
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {[
-                  { title: 'Check-in autonome', text: 'Code + WiFi + n° de chambre envoyés avant l\'arrivée' },
-                  { title: 'Concierge IA', text: 'Français, wolof, anglais — 24h/7j sans réveiller personne' },
-                  { title: 'Énergie en FCFA', text: 'Consommation par chambre mesurée à votre tarif SENELEC' },
-                  { title: 'Hors-ligne', text: 'Les codes ouvrent même internet coupé' },
+                  { title: 'Arrivées et départs', text: 'Les séjours à préparer aujourd’hui' },
+                  { title: 'Portail client', text: 'Informations et demandes depuis le téléphone' },
+                  { title: 'Énergie en FCFA', text: 'Coût estimé sur les circuits équipés' },
+                  { title: 'Accès connectés', text: 'Compatibilité des serrures vérifiée sur site' },
                 ].map((item, index) => (
                   <div key={index} className="bg-white/5 border border-white/10 rounded-xl p-5 backdrop-blur-sm">
                     <h3 className="font-bold text-emerald-300 mb-1.5">{item.title}</h3>
