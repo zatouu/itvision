@@ -134,7 +134,7 @@ const editions = [
     description:
       'Pensée pour l\'exploitation quotidienne : flux check-in/check-out fluide, ménage synchronisé avec les départs, synchronisation avec vos canaux de réservation.',
     highlights: [
-      'Synchronisation Booking, Airbnb et PMS (iCal, webhooks)',
+      'Synchronisation avec votre PMS et vos outils internes (iCal, API, SOAP)',
       'Ménage déclenché automatiquement au check-out',
       'Concierge virtuel qui répond aux questions récurrentes',
       'Cartes hôtelières physiques en option, pour les clients qui préfèrent',
@@ -171,7 +171,7 @@ const tiers = [
       'Concierge IA français, wolof, anglais',
       'Bouton « ouvrir ma porte » dans le portail client',
       'Ménage automatisé au départ',
-      'Synchronisation Booking / Airbnb / PMS',
+      'Synchronisation avec votre PMS et vos outils internes (iCal, API, SOAP)',
       'Paiement en ligne — vers vos propres comptes Wave / Orange Money',
     ],
     highlighted: true,
@@ -185,7 +185,7 @@ const tiers = [
       'Tout le Professionnel, plus :',
       'Consommation énergie par chambre en FCFA, temps réel',
       'Économiseur automatique : chambre vide, clim coupée',
-      'Facturation énergie prépayée pour longs séjours',
+      'Facturation énergie longue durée — mesure réelle ou prépayée au locataire',
       'Suivi consommation eau',
       'Rapports & analytics d\'exploitation',
       'Alertes intrusion temps réel',
@@ -207,7 +207,7 @@ const pilotSteps = [
   {
     step: '1',
     title: 'Une ou deux chambres équipées',
-    description: 'Installation sans travaux, en conditions réelles d\'accueil, avec vos serrures existantes ou les nôtres.',
+    description: 'Installation en conditions réelles d\'accueil — avec vos serrures connectées si elles sont compatibles, ou celles que nous installons.',
   },
   {
     step: '2',
@@ -592,8 +592,8 @@ export default function LifePlusPage() {
             Vos serrures sont installées. Il manque la plateforme.
           </h2>
           <p className="text-xl text-white/90 mb-4 max-w-3xl mx-auto">
-            Vous exploitez déjà des serrures connectées TTLock ? L&apos;Essentiel et le Professionnel
-            se déploient sans toucher à votre matériel. Sinon, nous équipons — pose sans travaux,
+            Vous exploitez déjà des serrures connectées ? Si elles sont compatibles, l&apos;Essentiel
+            et le Professionnel se déploient sans toucher à votre matériel. Sinon, nous équipons — pose sans travaux,
             une chambre en moins d&apos;une heure.
           </p>
           <p className="text-white/80 mb-10 max-w-2xl mx-auto">
