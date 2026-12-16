@@ -323,9 +323,6 @@ const Header = () => {
                       className="relative flex items-center gap-1 px-2 py-1 text-sm font-bold rounded-xl flex-1 justify-start group transition-all duration-300 bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md hover:shadow-lg hover:from-emerald-500 hover:to-teal-500"
                     >
                       <span className="whitespace-nowrap">{item.name}</span>
-                      <span className="hidden 2xl:inline-block bg-white/25 backdrop-blur-sm px-1 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide">
-                        Nouveau
-                      </span>
                     </Link>
                   )
                 }
