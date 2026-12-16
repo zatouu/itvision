@@ -76,7 +76,7 @@ export default function LifePlusPage() {
             <p>Tarifs indicatifs. Le devis précise la mise en service, la formation, le matériel complémentaire et les frais des services tiers.</p>
           </section>
           <section className="mt-14 border-t pt-10">
-            <h2 className="text-3xl font-semibold">Un pilote de 30 jours sur une ou deux unités</h2>
+            <h2 className="text-3xl font-semibold">Un pilote de 15 jours sur une ou deux unités</h2>
             <div className="my-6 grid gap-6 md:grid-cols-2">
               <p><strong>Sur place.</strong> Nous vérifions les serrures connectées et la couverture des passerelles. Les commandes à distance dépendent d’Internet. Nous convenons avec vous de la procédure de secours.</p>
               <p><strong>Avec vos outils.</strong> Nous étudions les interfaces de votre logiciel hôtelier (PMS, API, SOAP ou iCal) et la possibilité de raccorder vos propres comptes marchands Wave ou Orange Money. Chaque intégration est à confirmer.</p>
