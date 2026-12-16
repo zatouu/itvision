@@ -3,6 +3,7 @@ import { ReactNode } from 'react'
 import { CORPORATE_SITE_URL } from '@/lib/branding'
 import { SITE_OG_IMAGES } from '@/lib/seo'
 import { buildCorporateLocalBusinessJsonLd } from '@/lib/structured-data'
+import WhatsAppFloat from '@/components/WhatsAppFloat'
 
 // Chaque page déclare son propre canonical : ne jamais en mettre un ici (il serait hérité par toutes)
 export const metadata: Metadata = {
@@ -40,6 +41,7 @@ export default function CorporateLayout({ children }: { children: ReactNode }) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(buildCorporateLocalBusinessJsonLd()) }}
       />
       {children}
+      <WhatsAppFloat />
     </>
   )
 }

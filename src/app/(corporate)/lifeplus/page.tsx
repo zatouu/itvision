@@ -145,7 +145,7 @@ const editions = [
 const tiers = [
   {
     name: 'Essentiel',
-    price: '3 500',
+    price: '7 000',
     unit: 'FCFA / chambre / mois',
     positioning: 'Vos serrures deviennent un système vivant',
     features: [
@@ -161,7 +161,7 @@ const tiers = [
   },
   {
     name: 'Professionnel',
-    price: '6 500',
+    price: '13 000',
     unit: 'FCFA / chambre / mois',
     positioning: 'Le self check-in complet et l\'expérience client',
     features: [
@@ -178,7 +178,7 @@ const tiers = [
   },
   {
     name: 'Premium',
-    price: '10 000',
+    price: '20 000',
     unit: 'FCFA / chambre / mois',
     positioning: 'L\'énergie et l\'automatisation complète',
     features: [
