@@ -73,7 +73,7 @@ export default function LifePlusPage() {
                 </div>
               ))}
             </div>
-            <p>Tarifs indicatifs. Le devis précise la mise en service, la formation, le matériel complémentaire et les frais des services tiers.</p>
+            <p>Tarifs indicatifs. Le devis précise la mise en service, la formation, le matériel complémentaire — facturé séparément, il reste votre propriété — et les frais des services tiers. Facturation minimum : trois chambres par établissement.</p>
           </section>
           <section className="mt-14 border-t pt-10">
             <h2 className="text-3xl font-semibold">Un pilote de 15 jours sur une ou deux unités</h2>
