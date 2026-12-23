@@ -388,9 +388,31 @@ export function generateITVisionQuotePdf(quote: {
   }
 
   yPos += 40
+
+  const ensureSpace = (needed: number) => {
+    if (yPos + needed > pageHeight - 60) {
+      doc.addPage()
+      yPos = 40
+    }
+  }
+
   doc.setTextColor(0, 0, 0)
   doc.setFontSize(10)
-  doc.text('Condition de paiement 100%', 40, yPos)
+  const paymentText = quote.conditions?.trim()
+    ? `Conditions de paiement : ${quote.conditions.trim()}`
+    : 'Condition de paiement 100%'
+  const paymentLines = doc.splitTextToSize(paymentText, pageWidth - 80)
+  ensureSpace(paymentLines.length * 14)
+  doc.text(paymentLines, 40, yPos)
+  yPos += paymentLines.length * 14 + 12
+
+  if (quote.notes?.trim()) {
+    const noteLines = doc.splitTextToSize(quote.notes.trim(), pageWidth - 80)
+    ensureSpace(noteLines.length * 12 + 10)
+    doc.setFontSize(8)
+    doc.setTextColor(90, 90, 90)
+    doc.text(noteLines, 40, yPos)
+  }
 
   return doc.output('arraybuffer') as unknown as ArrayBuffer
 }
