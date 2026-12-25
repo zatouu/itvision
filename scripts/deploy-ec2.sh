@@ -8,8 +8,8 @@ set -e
 EC2_IP="52.47.120.35"
 EC2_USER="admin"
 DOMAIN="itvisionplus.sn"
-LOCAL_DIR="/mnt/d/itvision-1"
-REMOTE_DIR="/home/admin/itvision-1"
+LOCAL_DIR="/mnt/d/itvision"
+REMOTE_DIR="/home/admin/itvision"
 
 echo "🚀 Déploiement IT Vision sur EC2"
 echo "================================"
@@ -49,7 +49,7 @@ echo ""
 # 3. Connexion SSH et redémarrage
 echo "🔧 Étape 3: Redémarrage services..."
 ssh -i ~/.ssh/itvision.pem "$EC2_USER@$EC2_IP" << 'EOF'
-    cd /home/admin/itvision-1
+    cd /home/admin/itvision
     
     echo "  → Pull images Docker..."
     docker-compose pull

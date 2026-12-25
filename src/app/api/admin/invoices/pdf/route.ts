@@ -41,8 +41,10 @@ export async function POST(request: NextRequest) {
     }
 
     // Charger logo et cachet
-    const logoBase64 = loadImage('public/images/logo-it-vision.png')
-    const stampBase64 = loadImage('public/images/cachetitv.png')
+    const logoJpg = loadImage('public/images/logo-it-vision-print.jpg')
+    const logoBase64 = logoJpg ? `data:image/jpeg;base64,${logoJpg}` : (loadImage('public/images/logo-it-vision.png') ? `data:image/png;base64,${loadImage('public/images/logo-it-vision.png')}` : undefined)
+    const stampJpg = loadImage('public/images/cachetitv-print.jpg')
+    const stampBase64 = stampJpg ? `data:image/jpeg;base64,${stampJpg}` : (loadImage('public/images/cachetitv.png') ? `data:image/png;base64,${loadImage('public/images/cachetitv.png')}` : undefined)
 
     const pdfBuffer = generateITVisionInvoicePdf({
       numero: invoiceData.number || invoiceData.numero,

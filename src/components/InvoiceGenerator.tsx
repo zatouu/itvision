@@ -215,6 +215,7 @@ export default function InvoiceGenerator() {
   const [sendModalInvoice, setSendModalInvoice] = useState<Invoice | null>(null)
   const [sendContacts, setSendContacts] = useState<Array<{ id: string; nom: string; email: string; isPrimary: boolean }>>([])
   const [selectedRecipients, setSelectedRecipients] = useState<string[]>([])
+  const [sendMessage, setSendMessage] = useState('')
   const [loadingContacts, setLoadingContacts] = useState(false)
   const [extraRecipient, setExtraRecipient] = useState('')
   const [importing, setImporting] = useState(false)
@@ -587,7 +588,7 @@ export default function InvoiceGenerator() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ id: invoice.id, recipients: selectedRecipients })
+        body: JSON.stringify({ id: invoice.id, recipients: selectedRecipients, message: sendMessage })
       })
       const data = await res.json().catch(() => null)
       if (!res.ok || !data?.success) {
@@ -1077,6 +1078,16 @@ export default function InvoiceGenerator() {
                 <X className="h-5 w-5" />
               </button>
             </div>
+              <div className="mt-3 mb-1">
+                <label className="text-sm text-gray-600 block mb-1">Message de l&apos;email <span className="text-gray-400">(vide = message standard)</span> :</label>
+                <textarea
+                  value={sendMessage}
+                  onChange={(e) => setSendMessage(e.target.value)}
+                  rows={3}
+                  placeholder={'Bonjour,' + '\n\n' + 'Bien cordialement,'}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm resize-y"
+                />
+              </div>
             {loadingContacts ? (
               <p className="text-gray-500 text-sm">Chargement des contacts…</p>
             ) : (

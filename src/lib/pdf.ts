@@ -103,6 +103,16 @@ export function generateQuotePdf(quote: {
 }
 
 // Fonction pour générer le devis au format IT Vision avec BRS (5%)
+const fmtDateFR = (d: string | Date): string => {
+  const dt = d instanceof Date ? d : new Date(d)
+  if (isNaN(dt.getTime())) return String(d)
+  const dd = String(dt.getDate()).padStart(2, '0')
+  const mm = String(dt.getMonth() + 1).padStart(2, '0')
+  return `${dd}/${mm}/${dt.getFullYear()}`
+}
+
+const imgFormat = (data: string): 'JPEG' | 'PNG' => /data:image\/(jpeg|jpg)/i.test(data) ? 'JPEG' : 'PNG'
+
 export function generateITVisionQuotePdf(quote: {
   numero: string
   title?: string
@@ -143,26 +153,25 @@ export function generateITVisionQuotePdf(quote: {
   const pageWidth = doc.internal.pageSize.getWidth()
   const pageHeight = doc.internal.pageSize.getHeight()
 
-  // En-tête avec fond bleu marine
-  doc.setFillColor(48, 50, 107)
-  doc.rect(0, 0, pageWidth, 80, 'F')
-
-  // Titre "DEVIS" en jaune/orange
-  doc.setTextColor(255, 200, 0)
-  doc.setFontSize(24)
+  // En-tête épuré : fond blanc, logo à gauche, titre à droite, filet marine en séparation
+  doc.setTextColor(255, 140, 0)
+  doc.setFontSize(26)
   doc.setFont('helvetica', 'bold')
-  doc.text('DEVIS', pageWidth - 40, 35, { align: 'right' })
+  doc.text('DEVIS', pageWidth - 40, 40, { align: 'right' })
 
-  // Sous-titre en blanc
-  doc.setTextColor(255, 255, 255)
-  doc.setFontSize(12)
+  doc.setTextColor(48, 50, 107)
+  doc.setFontSize(11)
   doc.setFont('helvetica', 'normal')
-  doc.text((quote.title || `Maintenance ${quote.client.name}`).toUpperCase(), pageWidth - 40, 55, { align: 'right' })
+  doc.text((quote.title || `Maintenance ${quote.client.name}`).toUpperCase(), pageWidth - 40, 60, { align: 'right' })
+
+  // Filet de séparation marine sous l'en-tête
+  doc.setFillColor(48, 50, 107)
+  doc.rect(40, 84, pageWidth - 80, 2.5, 'F')
 
   // Logo
   if (quote.images?.logo) {
     try {
-      doc.addImage(quote.images.logo, 'PNG', 40, 10, 80, 60)
+      doc.addImage(quote.images.logo, imgFormat(quote.images.logo), 40, 12, 75, 62)
     } catch (e) {
       doc.setFillColor(255, 255, 255)
       doc.circle(70, 40, 30, 'F')
@@ -192,7 +201,7 @@ export function generateITVisionQuotePdf(quote: {
   doc.text('Date', pageWidth - 200, yPos)
   doc.setTextColor(0, 0, 0)
   doc.setFont('helvetica', 'normal')
-  doc.text(new Date(quote.date).toLocaleDateString('fr-FR'), pageWidth - 100, yPos)
+  doc.text(fmtDateFR(quote.date), pageWidth - 100, yPos)
 
   yPos += 15
   doc.text(`${quote.companyAddress || '11 Cité Lonase, Nord Foire'} Tel :`, 40, yPos)
@@ -205,11 +214,9 @@ export function generateITVisionQuotePdf(quote: {
   doc.text(quote.numero, pageWidth - 100, yPos)
 
   yPos += 12
-  doc.text('774133440/774223348', 40, yPos)
+  doc.text('Tél : +221 77 413 34 40 / +221 77 422 33 48', 40, yPos)
   yPos += 12
-  doc.text('RC N° : SN DDER 2019 A 10739 - NINEA 007305734', 40, yPos)
-  yPos += 12
-  doc.text('Téléphone : +221 77 413 34 40 / 221 77 422 33 48', 40, yPos)
+  doc.text('RC N° : SN DKR 2019 A 10579 - NINEA 007305734', 40, yPos)
 
   // Devis pour
   yPos += 25
@@ -233,9 +240,8 @@ export function generateITVisionQuotePdf(quote: {
   // Tableau Informations
   yPos += 30
   const infoTableData = [[
-    quote.colonel || '',
     quote.bonCommande || '',
-    quote.dateLivraison || '',
+    quote.dateLivraison ? fmtDateFR(quote.dateLivraison) : '',
     quote.pointExpedition || '',
     quote.conditions || ''
   ]]
@@ -243,7 +249,7 @@ export function generateITVisionQuotePdf(quote: {
   autoTable(doc, {
     margin: { left: 40, right: 40 },
     startY: yPos,
-    head: [['Colonel', 'Bon de commande', 'Date de livraison', "Point d'expédition", 'Conditions']],
+    head: [['Bon de commande', 'Date de livraison', "Point d'expédition", 'Conditions']],
     body: infoTableData,
     theme: 'grid',
     styles: {
@@ -361,7 +367,7 @@ export function generateITVisionQuotePdf(quote: {
 
   if (quote.images?.stamp) {
     try {
-      doc.addImage(quote.images.stamp, 'PNG', stampX, stampY, 120, 80)
+      doc.addImage(quote.images.stamp, imgFormat(quote.images.stamp), stampX, stampY, 120, 80)
     } catch (e) {
       doc.saveGraphicsState()
       doc.setGState(new GState({ opacity: 0.8 }))
@@ -473,7 +479,7 @@ export function generateITVisionInvoicePdf(invoice: {
 
   if (invoice.images?.logo) {
     try {
-      doc.addImage(invoice.images.logo, 'PNG', 40, 10, 80, 60)
+      doc.addImage(invoice.images.logo, imgFormat(invoice.images.logo), 40, 10, 80, 60)
     } catch (e) {
       doc.setFillColor(255, 255, 255)
       doc.circle(70, 40, 30, 'F')
@@ -678,7 +684,7 @@ export function generateITVisionInvoicePdf(invoice: {
 
   if (invoice.images?.stamp) {
     try {
-      doc.addImage(invoice.images.stamp, 'PNG', stampX, stampY, 120, 80)
+      doc.addImage(invoice.images.stamp, imgFormat(invoice.images.stamp), stampX, stampY, 120, 80)
     } catch (e) {
       doc.saveGraphicsState()
       doc.setGState(new GState({ opacity: 0.8 }))

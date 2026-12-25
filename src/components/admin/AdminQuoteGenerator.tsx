@@ -120,6 +120,8 @@ export default function AdminQuoteGenerator() {
   const [sendModalQuote, setSendModalQuote] = useState<Quote | null>(null)
   const [sendContacts, setSendContacts] = useState<Array<{ id: string; nom: string; email: string; isPrimary: boolean }>>([])
   const [selectedRecipients, setSelectedRecipients] = useState<string[]>([])
+  const [sendMessage, setSendMessage] = useState('')
+  const [attachQuoteIds, setAttachQuoteIds] = useState<string[]>([])
   const [loadingContacts, setLoadingContacts] = useState(false)
   const [convertingId, setConvertingId] = useState<string | null>(null)
   const [importing, setImporting] = useState(false)
@@ -744,6 +746,8 @@ export default function AdminQuoteGenerator() {
       return
     }
     setSendModalQuote(quote)
+    setSendMessage('')
+    setAttachQuoteIds([])
     setSendModalOpen(true)
     setLoadingContacts(true)
     setSelectedRecipients([])
@@ -780,7 +784,7 @@ export default function AdminQuoteGenerator() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ id: quote.id, recipients: selectedRecipients })
+        body: JSON.stringify({ ids: [quote.id, ...attachQuoteIds], recipients: selectedRecipients, message: sendMessage })
       })
       const data = await res.json().catch(() => null)
       if (!res.ok || !data?.success) {
@@ -790,7 +794,9 @@ export default function AdminQuoteGenerator() {
       if (data.delivery === 'simulated') {
         addToast(`Devis ${quote.numero} publié sur l'espace client, mais l'email n'est pas parti : serveur d'envoi non configuré.`, 'warning')
       } else {
-        addToast(`Devis ${quote.numero} envoyé à ${data.to || 'le client'}${data.copyTo ? ` — copie à ${data.copyTo}` : ''}`, 'success')
+        addToast(data.count > 1
+          ? `${data.count} devis envoyés en un seul email à ${data.to || 'le client'}${data.copyTo ? ` — copie à ${data.copyTo}` : ''}`
+          : `Devis ${quote.numero} envoyé à ${data.to || 'le client'}${data.copyTo ? ` — copie à ${data.copyTo}` : ''}`, 'success')
       }
       setSendModalOpen(false)
       setSendModalQuote(null)
@@ -1869,6 +1875,39 @@ export default function AdminQuoteGenerator() {
                       </div>
                     </label>
                   ))}
+                </div>
+                {(() => {
+                  const attachables = quotes.filter(q => q.id !== sendModalQuote.id && q.status !== 'superseded'
+                    && ((sendModalQuote.clientCompanyId && q.clientCompanyId === sendModalQuote.clientCompanyId)
+                      || (!sendModalQuote.clientCompanyId && sendModalQuote.client?.email && q.client?.email === sendModalQuote.client.email)))
+                  return attachables.length > 0 ? (
+                    <div className="mb-4">
+                      <p className="text-sm text-stone-600 mb-2">Joindre d'autres devis dans le même email :</p>
+                      <div className="space-y-1.5 max-h-32 overflow-y-auto">
+                        {attachables.map(q => (
+                          <label key={q.id} className="flex items-center gap-2 p-1.5 rounded-lg hover:bg-stone-50 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={attachQuoteIds.includes(q.id)}
+                              onChange={(e) => setAttachQuoteIds(prev => e.target.checked ? [...prev, q.id] : prev.filter(x => x !== q.id))}
+                              className="h-4 w-4 text-purple-600 rounded"
+                            />
+                            <span className="text-sm">{q.numero}{q.title ? ` — ${q.title}` : ''} <span className="text-stone-400">({new Intl.NumberFormat('fr-FR').format(q.total || 0)} F)</span></span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                  ) : null
+                })()}
+                <div className="mb-4">
+                  <label className="text-sm text-stone-600 block mb-1.5">Message de l'email <span className="text-stone-400">(vide = message standard)</span> :</label>
+                  <textarea
+                    value={sendMessage}
+                    onChange={(e) => setSendMessage(e.target.value)}
+                    rows={4}
+                    placeholder={'Bonjour,\n\nMerci de trouver ci-joint(s) nos devis.\n\nBien cordialement,'}
+                    className="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm resize-y"
+                  />
                 </div>
                 <form
                   className="flex gap-2 mb-3"

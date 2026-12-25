@@ -109,8 +109,20 @@ export async function POST(request: NextRequest) {
 
     const links = await resolveClientLinks(body)
 
-    // Montants recalculés côté serveur : le navigateur ne fait foi que pour les lignes saisies
-    const totals = computeQuoteTotals(Array.isArray(body.products) ? body.products : [], {
+    // Montants recalculés côté serveur : le navigateur ne fait foi que pour les lignes saisies.
+    // Garde anti double-majoration BRS : à la réécriture d'un devis existant, une ligne de
+    // main-d'œuvre renvoyée sans netUnitPrice (client incomplet, script, ancien enregistrement)
+    // reprend le net stocké — sinon le prix déjà majoré serait majoré une seconde fois.
+    const bodyProducts = Array.isArray(body.products) ? body.products : []
+    if (existing && Array.isArray(existing.products)) {
+      bodyProducts.forEach((p: any, i: number) => {
+        const prev: any = (existing!.products as any[])[i]
+        if (p && p.isLabor && !(Number(p.netUnitPrice) > 0) && prev && Number(prev.netUnitPrice) > 0) {
+          p.netUnitPrice = prev.netUnitPrice
+        }
+      })
+    }
+    const totals = computeQuoteTotals(bodyProducts, {
       applyBRS: Boolean(body.applyBRS),
       brsThreshold: Number(body.brsThreshold ?? 25000),
       taxAmount: body.taxAmount,
