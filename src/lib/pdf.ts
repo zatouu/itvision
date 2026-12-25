@@ -103,6 +103,26 @@ export function generateQuotePdf(quote: {
 }
 
 // Fonction pour générer le devis au format IT Vision avec BRS (5%)
+const bankFooter = (doc: any, pageWidth: number, yPos: number): number => {
+  if (yPos > 720) { doc.addPage(); yPos = 60 }
+  yPos += 18
+  doc.setDrawColor(48, 50, 107)
+  doc.setLineWidth(0.8)
+  doc.line(40, yPos, pageWidth - 40, yPos)
+  yPos += 12
+  doc.setFontSize(7.5)
+  doc.setTextColor(48, 50, 107)
+  doc.setFont('helvetica', 'bold')
+  doc.text('Coordonnées bancaires — Société Générale Sénégal (Camberene)', 40, yPos)
+  doc.setFont('helvetica', 'normal')
+  doc.setTextColor(60, 60, 60)
+  yPos += 10
+  doc.text('Titulaire : ITVISION PLUS   —   IBAN : SN08 SN011 01022 006200600709 26   —   BIC : SGSNSNDAXXX', 40, yPos)
+  yPos += 10
+  doc.text('RC SN DKR 2019 A 10579   —   NINEA 007305734', 40, yPos)
+  return yPos
+}
+
 const fmtDateFR = (d: string | Date): string => {
   const dt = d instanceof Date ? d : new Date(d)
   if (isNaN(dt.getTime())) return String(d)
@@ -359,6 +379,7 @@ export function generateITVisionQuotePdf(quote: {
 
   doc.setFontSize(10)
   doc.setTextColor(255, 140, 0)
+  yPos = bankFooter(doc, pageWidth, yPos)
   doc.text('Nous vous remercions de votre confiance.', 40, yPos)
 
   // Stamp
@@ -648,6 +669,7 @@ export function generateITVisionInvoicePdf(invoice: {
 
   doc.setFontSize(10)
   doc.setTextColor(255, 140, 0)
+  yPos = bankFooter(doc, pageWidth, yPos)
   doc.text('Nous vous remercions de votre confiance.', 40, yPos)
 
   yPos += 20
