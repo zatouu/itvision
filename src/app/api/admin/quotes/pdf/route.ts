@@ -36,6 +36,7 @@ export async function POST(request: NextRequest) {
     // Générer le PDF
     const pdfBuffer = generateITVisionQuotePdf({
       numero: quoteData.numero,
+      title: quoteData.title,
       date: quoteData.date,
       client: {
         name: quoteData.client.name,

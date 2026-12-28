@@ -82,6 +82,7 @@ export async function POST(request: NextRequest) {
     for (const q of quotes) {
       const pdfArrayBuffer = generateITVisionQuotePdf({
         numero: String(q.numero || ''),
+        title: q.title ? String(q.title) : undefined,
         date: q.date ? new Date(q.date).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10),
         client: {
           name: String(q.client?.name || ''),
