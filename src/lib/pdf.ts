@@ -120,7 +120,9 @@ const bankFooter = (doc: any, pageWidth: number, yPos: number): number => {
   doc.text('Titulaire : ITVISION PLUS   —   IBAN : SN08 SN011 01022 006200600709 26   —   BIC : SGSNSNDAXXX', 40, yPos)
   yPos += 10
   doc.text('RC SN DKR 2019 A 10579   —   NINEA 007305734', 40, yPos)
-  return yPos
+  // Avancer sous la ligne RC/NINEA : les appelants écrivent directement à la
+  // position retournée — sans ce retrait, le texte suivant se superposait.
+  return yPos + 14
 }
 
 const fmtDateFR = (d: string | Date): string => {
@@ -414,7 +416,7 @@ export function generateITVisionQuotePdf(quote: {
     doc.restoreGraphicsState()
   }
 
-  yPos += 40
+  yPos += 28
 
   const ensureSpace = (needed: number) => {
     if (yPos + needed > pageHeight - 60) {
@@ -428,13 +430,16 @@ export function generateITVisionQuotePdf(quote: {
   const paymentText = quote.conditions?.trim()
     ? `Conditions de paiement : ${quote.conditions.trim()}`
     : 'Condition de paiement 100%'
-  const paymentLines = doc.splitTextToSize(paymentText, pageWidth - 80)
+  // Largeur réduite à gauche du cachet (x = pageWidth - 200) : le texte long
+  // ne passe plus sous l'image tout en utilisant l'espace à côté d'elle.
+  const textWidth = pageWidth - 250
+  const paymentLines = doc.splitTextToSize(paymentText, textWidth)
   ensureSpace(paymentLines.length * 14)
   doc.text(paymentLines, 40, yPos)
   yPos += paymentLines.length * 14 + 12
 
   if (quote.notes?.trim()) {
-    const noteLines = doc.splitTextToSize(quote.notes.trim(), pageWidth - 80)
+    const noteLines = doc.splitTextToSize(quote.notes.trim(), textWidth)
     ensureSpace(noteLines.length * 12 + 10)
     doc.setFontSize(8)
     doc.setTextColor(90, 90, 90)
